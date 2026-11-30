@@ -1642,6 +1642,62 @@ input[type="range"]::-moz-range-thumb {
   box-shadow: 0 0 10px color-mix(in srgb, var(--topic) 65%, transparent);
 }
 
+/* 로또 등수별 당첨 기준 */
+.lotto-prize-table {
+  width: 100%;
+  margin-top: .6rem;
+  border: 1px solid var(--line-stronger);
+  border-spacing: 0;
+  border-collapse: separate;
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+}
+.lotto-prize-table :is(th, td) {
+  padding: .65rem clamp(.4rem, 2vw, 1.2rem);
+  vertical-align: middle;
+  text-align: start;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.lotto-prize-table thead th {
+  background: color-mix(in srgb, var(--brand) 10%, var(--bg-2));
+  color: var(--ink-2);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.lotto-prize-table thead th:first-child { width: 23%; border-start-start-radius: var(--r-sm); }
+.lotto-prize-table thead th:last-child { width: 36%; border-start-end-radius: var(--r-sm); }
+.lotto-prize-table :is(th, td):nth-child(2) { text-align: center; }
+.lotto-prize-table :is(th, td):last-child { text-align: end; }
+.lotto-prize-table tbody :is(th, td) { border-top: 1px solid var(--line-strong); }
+.lotto-prize-table tbody td:last-child { color: var(--sub); }
+.lotto-prize-table td strong { color: var(--ink); font-weight: 650; white-space: nowrap; }
+.lotto-prize-table tr[data-rank="1등"] {
+  --rank-color: var(--warn);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--warn) 6%, transparent), transparent);
+}
+.lotto-prize-table tr[data-rank="2등"] { --rank-color: var(--ink); }
+.lotto-prize-table tr[data-rank="3등"] { --rank-color: color-mix(in srgb, var(--warn) 45%, var(--danger)); }
+.lotto-prize-rank {
+  display: inline-block;
+  min-width: 2.4em;
+  padding: .2em .5em;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  color: var(--rank-color, var(--sub));
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+@media (min-width: 640px) {
+  .lotto-prize-table { font-size: .9375rem; }
+  .lotto-prize-table tbody :is(th, td) { padding-block: .85rem; }
+}
+
 /* 로또 — 하단 안내 */
 .lotto-disclaimer {
   margin: 0 auto;
@@ -1668,9 +1724,5 @@ input[type="range"]::-moz-range-thumb {
   cursor: pointer; transition: border-color 160ms, background 160ms;
 }
 .home-app__action:hover { border-color: var(--brand); background: var(--surface-2); }
-.home-app__action:focus-visible, .home-app__hero-link:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }
+.home-app__action:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }
 .home-app__action:disabled { cursor: default; opacity: 0.6; }
-.home-app__hero-link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 0; color: var(--brand); font-size: 13px; font-weight: 600; }
-@media (min-width: 768px) {
-  .home-app__hero-link { display: none; }
-}

@@ -9,11 +9,11 @@ import { lottoResultSources } from '@/lib/content-sources'
 const CALC_PATH = '/lotto'
 const calcSeo = getCalculatorLinks(CALC_PATH)
 const prizeTiers = [
-  { rank: '1등', match: '6개', prize: '회차별 변동' },
-  { rank: '2등', match: '5개 + 보너스', prize: '회차별 변동' },
-  { rank: '3등', match: '5개', prize: '회차별 변동' },
-  { rank: '4등', match: '4개', prize: '5만 원' },
-  { rank: '5등', match: '3개', prize: '5,000원' },
+  { rank: '1등', match: '6개', fixedPrize: null },
+  { rank: '2등', match: '5개 + 보너스', fixedPrize: null },
+  { rank: '3등', match: '5개', fixedPrize: null },
+  { rank: '4등', match: '4개', fixedPrize: '5만 원' },
+  { rank: '5등', match: '3개', fixedPrize: '5,000원' },
 ]
 
 export default function LottoPage() {
@@ -44,21 +44,21 @@ export default function LottoPage() {
             <ChevronDown aria-hidden className="h-4 w-4 group-open:rotate-180" />
           </h2>
         </summary>
-        <table className="mt-2 w-full table-fixed border-collapse text-sm">
+        <table className="lotto-prize-table">
           <caption className="sr-only">등수별 당첨 기준과 당첨금</caption>
-          <thead className="text-ink/70">
+          <thead>
             <tr>
-              <th scope="col" className="w-1/5 py-2 text-left font-medium">등수</th>
-              <th scope="col" className="w-2/5 py-2 text-left font-medium">맞힌 번호</th>
-              <th scope="col" className="py-2 text-right font-medium">당첨금</th>
+              <th scope="col">등수</th>
+              <th scope="col">맞힌 번호</th>
+              <th scope="col">당첨금</th>
             </tr>
           </thead>
           <tbody>
-            {prizeTiers.map(({ rank, match, prize }) => (
-              <tr key={rank} className="border-t border-ink/10">
-                <th scope="row" className="py-2 text-left font-semibold">{rank}</th>
-                <td className="py-2 text-left">{match}</td>
-                <td className="py-2 text-right tabular">{prize}</td>
+            {prizeTiers.map(({ rank, match, fixedPrize }) => (
+              <tr key={rank} data-rank={rank}>
+                <th scope="row"><span className="lotto-prize-rank">{rank}</span></th>
+                <td>{match}</td>
+                <td>{fixedPrize ? <strong>{fixedPrize}</strong> : '회차별 변동'}</td>
               </tr>
             ))}
           </tbody>

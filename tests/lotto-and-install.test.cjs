@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
+const { createElement } = require('react')
+const { renderToStaticMarkup } = require('react-dom/server')
 const { mergeCompleteHistory } = require('../lib/lotto/merge-history.ts')
 const { buildLottoStats } = require('../lib/lotto/stats.ts')
 const { installFromPrompt } = require('../lib/pwa-install.ts')
@@ -87,11 +89,29 @@ for (const outcome of ['accepted', 'dismissed']) {
 test('install prompt rejection has a recoverable fallback', async () => {
   assert.equal(await installFromPrompt({ prompt: async () => { throw new Error('not available') }, userChoice: Promise.resolve({ outcome: 'dismissed' }) }), 'failed')
 })
-test('home includes Android, iPhone and desktop actions even without a native install event', () => {
-  const React = require('react')
-  const { renderToStaticMarkup } = require('react-dom/server')
-  const HomeAppShortcut = require('../components/home/HomeAppShortcut.tsx').default
-  const html = renderToStaticMarkup(React.createElement(HomeAppShortcut))
-  for (const label of ['Android 홈 화면에 추가', 'iPhone 홈 화면 추가 안내', 'PC에 앱 설치']) assert.ok(html.includes(label))
-  assert.ok(html.includes('id="install-app"'))
+test('home keeps all three install actions in the install section and omits its hero shortcut', () => {
+  const HomePage = require('../app/page.tsx').default
+  const html = renderToStaticMarkup(createElement(HomePage))
+  const section = html.match(/<section\b[^>]*\bid="install-app"[^>]*>([\s\S]*?)<\/section>/)?.[1]
+  assert.ok(section)
+  for (const label of ['Android 홈 화면에 추가', 'iPhone 홈 화면 추가 안내', 'PC에 앱 설치']) assert.ok(section.includes(label))
+  assert.doesNotMatch(html, /href="#install-app"|앱 설치 · 홈 화면에 추가/)
+})
+
+test('lotto prize table keeps each rank paired with its match and payout', () => {
+  const LottoPage = require('../app/lotto/page.tsx').default
+  const html = renderToStaticMarkup(createElement(LottoPage))
+  const table = html.match(/<caption\b[^>]*>등수별 당첨 기준과 당첨금<\/caption>([\s\S]*?)<\/table>/)?.[1]
+  assert.ok(table)
+  const rows = [...table.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)].map(([, row]) =>
+    [...row.matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/g)].map(([, cell]) => cell.replace(/<[^>]+>/g, ''))
+  )
+  assert.deepEqual(rows, [
+    ['등수', '맞힌 번호', '당첨금'],
+    ['1등', '6개', '회차별 변동'],
+    ['2등', '5개 + 보너스', '회차별 변동'],
+    ['3등', '5개', '회차별 변동'],
+    ['4등', '4개', '5만 원'],
+    ['5등', '3개', '5,000원'],
+  ])
 })
