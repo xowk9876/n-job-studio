@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { fetchLatestRound } from '@/lib/lotto/dhlottery'
 import { getSnapshotRound, SNAPSHOT_LATEST_ROUND } from '@/lib/lotto/history'
 import { checkRateLimit, getClientKey } from '@/lib/lotto/rate-limit'
+import { nextRegularDraw } from '@/lib/lotto/schedule'
 
 /**
  * 최신 회차 당첨번호.
@@ -15,6 +16,7 @@ export const dynamic = 'force-dynamic'
 
 const RATE_LIMIT = 60
 const RATE_WINDOW_MS = 60_000
+const PUBLISH_GRACE_MS = 30 * 60_000
 
 export async function GET(request: Request) {
   const { allowed, retryAfterSeconds } = checkRateLimit(
@@ -30,19 +32,24 @@ export async function GET(request: Request) {
   }
 
   const refresh = new URL(request.url).searchParams.get('refresh') === '1'
-  const live = await fetchLatestRound(refresh ? 0 : 300)
+  let live = await fetchLatestRound(refresh ? 0 : 300)
+  // 정규 방송 시각은 재조회 기준일 뿐이다. 공식 응답으로 확인된 회차만 사용한다.
+  const expectedRound = nextRegularDraw(Date.now() - PUBLISH_GRACE_MS).round - 1
+  if (!refresh && (!live || live.round < Math.max(expectedRound, SNAPSHOT_LATEST_ROUND))) {
+    const fresh = await fetchLatestRound(0)
+    if (fresh && (!live || fresh.round >= live.round)) live = fresh
+  }
 
   if (live && live.round >= SNAPSHOT_LATEST_ROUND) {
     return NextResponse.json(live, {
-      headers: { 'Cache-Control': refresh ? 'no-store' : 'public, s-maxage=300, stale-while-revalidate=3600' },
+      headers: { 'Cache-Control': 'no-store' },
     })
   }
 
   const snapshot = getSnapshotRound(SNAPSHOT_LATEST_ROUND)
   if (snapshot) {
     return NextResponse.json(snapshot, {
-      // 폴백 응답은 짧게만 캐시해 외부 API 복구 시 빠르게 최신 데이터로 전환한다
-      headers: { 'Cache-Control': refresh ? 'no-store' : 'public, s-maxage=60, stale-while-revalidate=300' },
+      headers: { 'Cache-Control': 'no-store' },
     })
   }
 

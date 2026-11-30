@@ -117,7 +117,7 @@ export default function LottoResultBrowser() {
 
     async function loadLatest() {
       try {
-        const response = await fetch('/api/lotto/latest')
+        const response = await fetch('/api/lotto/latest', { cache: 'no-store' })
         if (!response.ok) throw new Error('latest fetch failed')
         const payload = (await response.json()) as LottoRoundResult
         if (cancelled) return

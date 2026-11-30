@@ -173,7 +173,9 @@ test('the latest draw never falls behind the snapshot and manual refresh bypasse
     return Response.json({ data: { list: [item] } })
   })
   const url = 'https://moneyfit.example/api/lotto/latest'
-  const fallback = await (await GET(new Request(url))).json()
+  const fallbackResponse = await GET(new Request(url))
+  assert.equal(fallbackResponse.headers.get('cache-control'), 'no-store')
+  const fallback = await fallbackResponse.json()
   assert.equal(fallback.round, latest.round)
   assert.equal(fallback.origin, 'snapshot')
   upstream = latest
@@ -182,7 +184,37 @@ test('the latest draw never falls behind the snapshot and manual refresh bypasse
   const result = await refreshed.json()
   assert.equal(result.origin, 'live')
   assert.deepEqual(result.numbers, latest.numbers)
-  assert.deepEqual(revalidations, [300, 0])
+  assert.deepEqual(revalidations, [300, 0, 0])
+})
+
+test('initial latest retries an older cached draw, without caching the result response', async t => {
+  t.mock.method(Date, 'now', () => Date.parse('2026-11-30T11:00:00Z'))
+  const { GET } = require('../app/api/lotto/latest/route.ts')
+  const draws = [
+    { ltEpsd: 1251, ltRflYmd: '20261121', tm1WnNo: 14, tm2WnNo: 18, tm3WnNo: 19, tm4WnNo: 29, tm5WnNo: 40, tm6WnNo: 45, bnsWnNo: 1, rnk1WnNope: 14, rnk1WnAmt: 2068843286, wholEpsdSumNtslAmt: 116992886000 },
+    { ltEpsd: 1252, ltRflYmd: '20261128', tm1WnNo: 9, tm2WnNo: 19, tm3WnNo: 23, tm4WnNo: 28, tm5WnNo: 33, tm6WnNo: 44, bnsWnNo: 43, rnk1WnNope: 16, rnk1WnAmt: 1759099758, wholEpsdSumNtslAmt: 118670143000 },
+  ]
+  let effectiveCache = true
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    const ttl = options.next.revalidate
+    calls.push(ttl)
+    const item = ttl && effectiveCache ? draws[0] : draws[1]
+    return Response.json({ data: { list: [item] } })
+  })
+  for (const cached of [true, false]) {
+    effectiveCache = cached
+    const response = await GET(new Request('https://moneyfit.example/api/lotto/latest'))
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    const result = await response.json()
+    assert.equal(result.round, 1252)
+    assert.deepEqual(result.numbers, [9, 19, 23, 28, 33, 44])
+    assert.equal(result.firstWinnerCount, 16)
+    assert.equal(result.firstPrizeAmount, 1759099758)
+    assert.equal(result.totalSalesAmount, 118670143000)
+  }
+  assert.deepEqual(calls, [300, 0, 300])
 })
 
 test('an unpublished round cannot cache an empty upstream result for the whole next day', async t => {
