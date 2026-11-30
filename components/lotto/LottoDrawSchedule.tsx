@@ -5,18 +5,12 @@ import { nextRegularDraw } from '@/lib/lotto/schedule'
 
 const dateFormat = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'short',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 })
-
-function remainingTime(milliseconds: number) {
-  const minutes = Math.ceil(milliseconds / 60_000)
-  const hours = Math.floor(minutes / 60)
-  if (hours >= 24) return `${Math.floor(hours / 24)}일 ${hours % 24}시간`
-  if (hours > 0) return `${hours}시간 ${minutes % 60}분`
-  return `${minutes}분`
-}
+const MAX_TIMEOUT_MS = 2 ** 31 - 1
 
 export default function LottoDrawSchedule() {
-  const [label, setLabel] = useState('정규 추첨 방송은 매주 토요일 20:35경입니다 (한국시간).')
+  const [draw, setDraw] = useState<ReturnType<typeof nextRegularDraw> | null>(null)
 
   useEffect(() => {
     let timer: number
@@ -24,9 +18,9 @@ export default function LottoDrawSchedule() {
       window.clearTimeout(timer)
       if (document.hidden) return
       const now = Date.now()
-      const { round, startsAt } = nextRegularDraw(now)
-      setLabel(`제${round}회 정규 방송 예정 · ${dateFormat.format(startsAt)} 20:35경 (한국시간) · ${remainingTime(startsAt - now)} 남음`)
-      timer = window.setTimeout(update, 60_000 - now % 60_000)
+      const next = nextRegularDraw(now)
+      setDraw(next)
+      timer = window.setTimeout(update, Math.min(next.startsAt - now, MAX_TIMEOUT_MS))
     }
     update()
     document.addEventListener('visibilitychange', update)
@@ -36,5 +30,16 @@ export default function LottoDrawSchedule() {
     }
   }, [])
 
-  return <p className="mt-1 text-[12.5px] text-[color:var(--sub)]">{label}</p>
+  return (
+    <p className="mt-1 text-[12.5px] text-[color:var(--sub)]" title="한국시간 기준">
+      {draw ? (
+        <>
+          {draw.round}회 추첨 ·{' '}
+          <time dateTime={new Date(draw.startsAt).toISOString()}>
+            {dateFormat.format(draw.startsAt).replace(' (', '(')}경
+          </time>
+        </>
+      ) : '매주 토요일 20:35경 추첨'}
+    </p>
+  )
 }
