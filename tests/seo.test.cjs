@@ -130,7 +130,7 @@ test('변경한 계산기의 날짜만 사이트맵과 구조화 데이터에 �
     assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2026-11-27')
     assert.equal(buildWebApplicationJsonLd({ path, name: path, description: path }).dateModified, '2026-11-27')
   }
-  assert.equal(sitemap().find(item => item.url === SITE_URL + '/lotto').lastModified, '2026-11-24')
+  assert.equal(sitemap().find(item => item.url === SITE_URL + '/lotto').lastModified, '2026-12-01')
   assert.equal(sitemap().find(item => item.url === SITE_URL + '/guide').lastModified, '2026-11-24')
   assert.equal(sitemap().find(item => item.url === SITE_URL + '/guide/lotto-tax-guide').lastModified, '2026-11-24')
   assert.equal(sitemap().find(item => item.url === SITE_URL + '/guide/dsr-stress-test-2026').lastModified, COPY_UPDATED_AT)

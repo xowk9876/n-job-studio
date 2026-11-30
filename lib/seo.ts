@@ -11,7 +11,7 @@ export const calculatorUpdatedAt: Record<string, string> = {
   '/severance': '2026-11-27',
   '/savings': '2026-11-27',
   '/jeonse': '2026-11-27',
-  '/lotto': '2026-11-24',
+  '/lotto': '2026-12-01',
 }
 export const SALARY_GUIDE_UPDATED_AT = '2026-11-06' as const
 export const LOTTO_GUIDE_UPDATED_AT = '2026-11-24' as const

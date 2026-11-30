@@ -7,7 +7,10 @@ export function mergeCompleteHistory(snapshot: readonly LottoRoundResult[], newe
   const last = snapshot.at(-1)?.round ?? 0
   const fallback = { draws: [...snapshot], origin: 'snapshot' as const, updateIncomplete: true, latestKnownRound: Math.max(last, latest?.round ?? 0) }
   if (!latest || latest.round < last) return fallback
-  if (latest.round === last) return { ...fallback, origin: 'live', updateIncomplete: false }
+  if (latest.round === last) {
+    fallback.draws[fallback.draws.length - 1] = latest
+    return { ...fallback, origin: 'live', updateIncomplete: false }
+  }
   const indexed = new Map(newer.filter(draw => draw.round > last && draw.round <= latest.round).map(draw => [draw.round, draw]))
   indexed.set(latest.round, latest)
   const extension: LottoRoundResult[] = []

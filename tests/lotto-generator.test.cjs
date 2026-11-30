@@ -8,6 +8,15 @@ const { SNAPSHOT_DRAWS } = require('../lib/lotto/history.ts')
 const { fetchLottoStats, isLottoStats, preserveNewerStats } = require('../lib/lotto/stats-client.ts')
 const stats = buildLottoStats(SNAPSHOT_DRAWS, { origin: 'live' })
 
+function officialDraw(draw) {
+  return {
+    ltEpsd: draw.round, ltRflYmd: draw.drawDate.replaceAll('-', ''),
+    ...Object.fromEntries(draw.numbers.map((n, i) => [`tm${i + 1}WnNo`, n])),
+    bnsWnNo: draw.bonusNumber, rnk1WnNope: draw.firstWinnerCount,
+    rnk1WnAmt: draw.firstPrizeAmount, wholEpsdSumNtslAmt: draw.totalSalesAmount,
+  }
+}
+
 test('uniform accepts consecutive, extreme-sum and past winning combinations without scoring', t => {
   const sequence = [0, 1, 2, 3, 4, 5]
   let calls = 0
@@ -137,16 +146,11 @@ test('an older fallback does not overwrite a newer verified history', () => {
 
 test('manual API refresh bypasses upstream cache and response is never served stale by CDN', async t => {
   const latest = SNAPSHOT_DRAWS.at(-1)
+  t.mock.method(Date, 'now', () => Date.parse(latest.drawDate + 'T13:00:00Z'))
   const calls = []
   t.mock.method(globalThis, 'fetch', async (_url, options) => {
     calls.push(options.next.revalidate)
-    const item = {
-      ltEpsd: latest.round, ltRflYmd: latest.drawDate.replaceAll('-', ''),
-      ...Object.fromEntries(latest.numbers.map((n, i) => [`tm${i + 1}WnNo`, n])),
-      bnsWnNo: latest.bonusNumber, rnk1WnNope: latest.firstWinnerCount,
-      rnk1WnAmt: latest.firstPrizeAmount, wholEpsdSumNtslAmt: latest.totalSalesAmount,
-    }
-    return Response.json({ data: { list: [item] } })
+    return Response.json({ data: { list: [officialDraw(latest)] } })
   })
   const { GET } = require('../app/api/lotto/stats/route.ts')
   const fresh = await GET(new Request('https://moneyfit.example/api/lotto/stats?refresh=1'))
@@ -164,13 +168,7 @@ test('the latest draw never falls behind the snapshot and manual refresh bypasse
   const revalidations = []
   t.mock.method(globalThis, 'fetch', async (_url, options) => {
     revalidations.push(options.next.revalidate)
-    const item = {
-      ltEpsd: upstream.round, ltRflYmd: upstream.drawDate.replaceAll('-', ''),
-      ...Object.fromEntries(upstream.numbers.map((n, i) => [`tm${i + 1}WnNo`, n])),
-      bnsWnNo: upstream.bonusNumber, rnk1WnNope: upstream.firstWinnerCount,
-      rnk1WnAmt: upstream.firstPrizeAmount, wholEpsdSumNtslAmt: upstream.totalSalesAmount,
-    }
-    return Response.json({ data: { list: [item] } })
+    return Response.json({ data: { list: [officialDraw(upstream)] } })
   })
   const url = 'https://moneyfit.example/api/lotto/latest'
   const fallbackResponse = await GET(new Request(url))
@@ -187,34 +185,35 @@ test('the latest draw never falls behind the snapshot and manual refresh bypasse
   assert.deepEqual(revalidations, [300, 0, 0])
 })
 
-test('initial latest retries an older cached draw, without caching the result response', async t => {
-  t.mock.method(Date, 'now', () => Date.parse('2026-11-30T11:00:00Z'))
-  const { GET } = require('../app/api/lotto/latest/route.ts')
-  const draws = [
-    { ltEpsd: 1251, ltRflYmd: '20261121', tm1WnNo: 14, tm2WnNo: 18, tm3WnNo: 19, tm4WnNo: 29, tm5WnNo: 40, tm6WnNo: 45, bnsWnNo: 1, rnk1WnNope: 14, rnk1WnAmt: 2068843286, wholEpsdSumNtslAmt: 116992886000 },
-    { ltEpsd: 1252, ltRflYmd: '20261128', tm1WnNo: 9, tm2WnNo: 19, tm3WnNo: 23, tm4WnNo: 28, tm5WnNo: 33, tm6WnNo: 44, bnsWnNo: 43, rnk1WnNope: 16, rnk1WnAmt: 1759099758, wholEpsdSumNtslAmt: 118670143000 },
-  ]
-  let effectiveCache = true
+test('draw results and generator both recheck stale data after a new draw', async t => {
+  const { GET: getLatest } = require('../app/api/lotto/latest/route.ts')
+  const { GET: getStats } = require('../app/api/lotto/stats/route.ts')
+  const archived = SNAPSHOT_DRAWS.at(-1)
+  const nextDate = new Date(Date.parse(archived.drawDate) + 7 * 86400000).toISOString().slice(0, 10)
+  const next = { ...archived, round: archived.round + 1, drawDate: nextDate, numbers: [2, 6, 14, 22, 35, 45], bonusNumber: 11 }
+  t.mock.method(Date, 'now', () => Date.parse(nextDate + 'T13:00:00Z'))
+  let stale = true
   const calls = []
   t.mock.method(globalThis, 'fetch', async (_url, options) => {
     const ttl = options.next.revalidate
     calls.push(ttl)
-    const item = ttl && effectiveCache ? draws[0] : draws[1]
-    return Response.json({ data: { list: [item] } })
+    return Response.json({ data: { list: [officialDraw(ttl && stale ? archived : next)] } })
   })
   for (const cached of [true, false]) {
-    effectiveCache = cached
-    const response = await GET(new Request('https://moneyfit.example/api/lotto/latest'))
-    assert.equal(response.status, 200)
-    assert.equal(response.headers.get('cache-control'), 'no-store')
-    const result = await response.json()
-    assert.equal(result.round, 1252)
-    assert.deepEqual(result.numbers, [9, 19, 23, 28, 33, 44])
-    assert.equal(result.firstWinnerCount, 16)
-    assert.equal(result.firstPrizeAmount, 1759099758)
-    assert.equal(result.totalSalesAmount, 118670143000)
+    stale = cached
+    const response = await getLatest(new Request('https://moneyfit.example/api/lotto/latest'))
+    const statsResponse = await getStats(new Request('https://moneyfit.example/api/lotto/stats'))
+    for (const res of [response, statsResponse]) {
+      assert.equal(res.status, 200)
+      assert.equal(res.headers.get('cache-control'), 'no-store')
+    }
+    const latest = await response.json()
+    const stats = await statsResponse.json()
+    assert.deepEqual(latest, { ...next, origin: 'live' })
+    assert.equal(stats.dataThrough, next.round)
+    assert.deepEqual(stats.recentDraws[0].numbers, latest.numbers)
   }
-  assert.deepEqual(calls, [300, 0, 300])
+  assert.deepEqual(calls, [300, 0, 300, 0, 300, 300])
 })
 
 test('an unpublished round cannot cache an empty upstream result for the whole next day', async t => {

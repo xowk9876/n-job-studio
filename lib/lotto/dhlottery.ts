@@ -13,6 +13,7 @@
 
 import type { LottoRoundResult } from './types'
 import { inRange, parseCalendarDate } from '../input-validation'
+import { nextRegularDraw } from './schedule'
 
 const ORIGIN = 'https://www.dhlottery.co.kr'
 const LATEST_URL = `${ORIGIN}/lt645/selectPstLt645Info.do`
@@ -29,6 +30,7 @@ const REQUEST_HEADERS: Record<string, string> = {
 
 /** 외부 응답 지연이 페이지 로딩을 잡아먹지 않도록 상한을 둔다 */
 const REQUEST_TIMEOUT_MS = 6000
+const PUBLISH_GRACE_MS = 30 * 60_000
 
 type DhlotteryItem = {
   ltEpsd?: unknown
@@ -120,6 +122,17 @@ export async function fetchLatestRound(revalidate = 300): Promise<LottoRoundResu
   } catch {
     return null
   }
+}
+
+/** 추첨 결과와 생성기가 같은 기준으로 공식 발표를 확인한다. 방송 시각은 재조회에만 쓴다. */
+export async function fetchCurrentRound(snapshotRound: number, refresh: boolean): Promise<LottoRoundResult | null> {
+  if (refresh) return fetchLatestRound(0)
+  const cached = await fetchLatestRound()
+  const expectedRound = nextRegularDraw(Date.now() - PUBLISH_GRACE_MS).round - 1
+  if (cached && cached.round >= Math.max(snapshotRound, expectedRound)) return cached
+  const fresh = await fetchLatestRound(0)
+  if (!fresh || (cached && cached.round > fresh.round)) return cached
+  return fresh
 }
 
 /**

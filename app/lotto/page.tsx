@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Ticket } from 'lucide-react'
 import LottoDrawSchedule from '@/components/lotto/LottoDrawSchedule'
 import LottoGenerator from '@/components/lotto/LottoGenerator'
 import LottoResultBrowser from '@/components/lotto/LottoResultBrowser'
@@ -9,11 +9,11 @@ import { lottoResultSources } from '@/lib/content-sources'
 const CALC_PATH = '/lotto'
 const calcSeo = getCalculatorLinks(CALC_PATH)
 const prizeTiers = [
-  { rank: '1등', match: '6개', fixedPrize: null },
-  { rank: '2등', match: '5개 + 보너스', fixedPrize: null },
-  { rank: '3등', match: '5개', fixedPrize: null },
-  { rank: '4등', match: '4개', fixedPrize: '5만 원' },
-  { rank: '5등', match: '3개', fixedPrize: '5,000원' },
+  { rank: '1등', matches: 6, fixedPrize: null },
+  { rank: '2등', matches: 5, bonus: true, fixedPrize: null },
+  { rank: '3등', matches: 5, fixedPrize: null },
+  { rank: '4등', matches: 4, fixedPrize: '5만 원' },
+  { rank: '5등', matches: 3, fixedPrize: '5,000원' },
 ]
 
 export default function LottoPage() {
@@ -37,14 +37,15 @@ export default function LottoPage() {
         <span className="lotto-disclaimer__age">19세 미만은 복권을 구매할 수 없습니다.</span>
       </p>
 
-      <details className="glass-card group">
-        <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-          <h2 className="flex min-h-11 items-center justify-between text-base font-semibold text-ink">
+      <details className="lotto-prizes">
+        <summary>
+          <h2>
+            <Ticket aria-hidden className="lotto-prizes__ticket" />
             등수별 당첨 기준
-            <ChevronDown aria-hidden className="h-4 w-4 group-open:rotate-180" />
+            <ChevronDown aria-hidden className="lotto-prizes__chevron" />
           </h2>
         </summary>
-        <table className="lotto-prize-table">
+        <table id="prize-tiers" className="lotto-prize-table">
           <caption className="sr-only">등수별 당첨 기준과 당첨금</caption>
           <thead>
             <tr>
@@ -54,10 +55,19 @@ export default function LottoPage() {
             </tr>
           </thead>
           <tbody>
-            {prizeTiers.map(({ rank, match, fixedPrize }) => (
-              <tr key={rank} data-rank={rank}>
-                <th scope="row"><span className="lotto-prize-rank">{rank}</span></th>
-                <td>{match}</td>
+            {prizeTiers.map(({ rank, matches, bonus, fixedPrize }) => (
+              <tr key={rank}>
+                <th scope="row">{rank}</th>
+                <td>
+                  <div className="lotto-prize-match">
+                    <span>{matches}개{bonus && ' + 보너스'}</span>
+                    <span className="lotto-prize-balls" aria-hidden="true">
+                      {Array.from({ length: 6 }, (_, index) => (
+                        <i key={index} data-hit={index < matches || undefined} data-bonus={(bonus && index === matches) || undefined} />
+                      ))}
+                    </span>
+                  </div>
+                </td>
                 <td>{fixedPrize ? <strong>{fixedPrize}</strong> : '회차별 변동'}</td>
               </tr>
             ))}

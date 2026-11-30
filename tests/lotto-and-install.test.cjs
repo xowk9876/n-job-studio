@@ -24,6 +24,16 @@ test('complete history deduplicates rounds and labels verified data live', () =>
   assert.equal(result.updateIncomplete, false)
   assert.deepEqual(result.draws.map(row => row.round), [1, 2, 3, 4])
 })
+test('statistics use the official draw when it corrects the last archived row', () => {
+  const archive = [draw(1), { ...draw(2), origin: 'snapshot' }]
+  const official = { ...draw(2), numbers: [2, 9, 18, 26, 34, 43] }
+  const merged = mergeCompleteHistory(archive, [], official)
+  const stats = buildLottoStats(merged.draws, { origin: merged.origin })
+  assert.deepEqual(stats.recentDraws[0].numbers, official.numbers)
+  assert.equal(stats.totalDraws, 2)
+  assert.equal(stats.numbers[1].count, 1)
+  assert.deepEqual(archive[1].numbers, draw(2).numbers)
+})
 test('latest endpoint outage keeps complete snapshot', () => {
   const result = mergeCompleteHistory([draw(1), draw(2)], [], null)
   assert.equal(result.origin, 'snapshot')
@@ -114,4 +124,10 @@ test('lotto prize table keeps each rank paired with its match and payout', () =>
     ['4등', '4개', '5만 원'],
     ['5등', '3개', '5,000원'],
   ])
+  const tracks = [...table.matchAll(/<span class="lotto-prize-balls" aria-hidden="true">([\s\S]*?)<\/span>/g)]
+  assert.deepEqual(tracks.map(([, balls]) => [
+    (balls.match(/<i\b/g) ?? []).length,
+    (balls.match(/data-hit="true"/g) ?? []).length,
+    (balls.match(/data-bonus="true"/g) ?? []).length,
+  ]), [[6, 6, 0], [6, 5, 1], [6, 5, 0], [6, 4, 0], [6, 3, 0]])
 })
