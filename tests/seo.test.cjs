@@ -5,6 +5,21 @@ const { createElement } = require('react')
 const { renderToStaticMarkup } = require('react-dom/server')
 const { SITE_URL, buildGuideMetadata, guideItems } = require('../lib/seo')
 
+test('홈의 급여 미리보기에 연봉 계산기와 같은 실수령액과 공제 내역이 나온다', () => {
+  const { default: HomePage } = require('../app/page')
+  const { calcSalary } = require('../lib/salary')
+  const salary = calcSalary({
+    annualSalary: 50_000_000, dependents: 1, children: 0, overtimeHours: 0,
+    nightHours: 0, holidayHours: 0, mealAllowance: 0, transportAllowance: 0,
+  })
+  const home = renderToStaticMarkup(createElement(HomePage))
+  const preview = home.match(/<aside\b[^>]*>([\s\S]*?)<\/aside>/)?.[1]
+  assert.ok(preview, '첫 HTML에 월급 미리보기가 표시되어야 한다')
+  for (const amount of [salary.monthlyNet, salary.monthlyGross, salary.annualNet, salary.totalDeduction, salary.pension, salary.health, salary.incomeTax]) {
+    assert.ok(preview.includes(amount.toLocaleString('ko-KR')), String(amount))
+  }
+})
+
 test('RSS의 계산기·가이드 수정일이 사이트맵과 일치한다', async () => {
   const { GET } = require('../app/rss.xml/route')
   const { default: sitemap } = require('../app/sitemap')

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { Monitor, Share, Smartphone } from 'lucide-react'
 import { getInstallContext, getNaverShortcutUrl, installFromPrompt, type InstallPlatform, type InstallPrompt } from '@/lib/pwa-install'
 import { SITE_URL } from '@/lib/seo-platform'
 
@@ -111,11 +112,14 @@ export default function HomeAppShortcut() {
       </header>
       <div className="home-app-grid">
         {([
-          { platform: 'android', label: 'Android 홈 화면에 추가' },
-          { platform: 'ios', label: 'iPhone 홈 화면 추가 안내' },
-          { platform: 'desktop', label: 'PC에 앱 설치' },
-        ] as const).map(({ platform, label }) => (
-          <div className="home-app__device" key={platform}>
+          { platform: 'android', title: 'Android', description: 'Chrome에서 앱처럼 빠르게', label: 'Android 홈 화면에 추가', Icon: Smartphone },
+          { platform: 'ios', title: 'iPhone · iPad', description: 'Safari에서 홈 화면 바로가기', label: 'iPhone 홈 화면 추가 안내', Icon: Share },
+          { platform: 'desktop', title: '데스크톱', description: 'Chrome · Edge에서 별도 창으로', label: 'PC에 앱 설치', Icon: Monitor },
+        ] as const).map(({ platform, title, description, label, Icon }) => (
+          <article className="home-trust-card home-app__card" key={platform}>
+            <Icon size={22} className="text-[color:var(--brand)]" aria-hidden />
+            <h3 className="home-trust-card__title mt-3">{title}</h3>
+            <p className="home-app__note !mt-1 !mb-4">{platform === 'android' && naverShortcutUrl ? '네이버 앱에서 홈 화면 바로가기' : description}</p>
             {platform === 'android' && naverShortcutUrl ? (
               <a href={naverShortcutUrl} className="home-app__action" aria-disabled={installing}
                 aria-expanded={guide === platform} aria-controls={`install-guide-${platform}`} onClick={event => {
@@ -136,8 +140,8 @@ export default function HomeAppShortcut() {
               </button>
             )}
             {guide === platform && (
-              <div id={`install-guide-${platform}`} className="home-app__guide" role="region" aria-labelledby={`install-guide-title-${platform}`}>
-                <h3 id={`install-guide-title-${platform}`} ref={guideRef} tabIndex={-1} className="font-semibold text-white">{guides[platform].title}</h3>
+              <div id={`install-guide-${platform}`} className="mt-4 w-full min-w-0" role="region" aria-labelledby={`install-guide-title-${platform}`}>
+                <h4 id={`install-guide-title-${platform}`} ref={guideRef} tabIndex={-1} className="home-trust-card__title">{guides[platform].title}</h4>
                 <p className="home-app__status !mt-3 empty:hidden" role="status">{status}</p>
                 {platform === 'android' && naverShortcutUrl && (
                   <p className="home-app__note">네이버 앱은 홈 화면 바로가기를 추가해요. 앱으로 설치하려면 Chrome에서 열어 주세요.</p>
@@ -156,16 +160,17 @@ export default function HomeAppShortcut() {
                   </div>
                 </details>
                 <button type="button" className="home-app__action mt-3" onClick={event => {
-                  const trigger = event.currentTarget.closest('.home-app__device')?.querySelector<HTMLElement>('[aria-expanded]')
+                  const trigger = event.currentTarget.closest('article')?.querySelector<HTMLElement>('[aria-expanded]')
                   setGuide(null)
                   setStatus('')
                   trigger?.focus()
                 }}>안내 닫기</button>
               </div>
             )}
-          </div>
+          </article>
         ))}
       </div>
+      <p className="home-app__note">설치 메뉴는 기기·브라우저에 따라 다릅니다. 계산기와 최신 정보 조회에는 인터넷 연결이 필요합니다.</p>
     </section>
   )
 }
