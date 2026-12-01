@@ -1,4 +1,4 @@
-import { ChevronDown, Ticket } from 'lucide-react'
+import { ChevronDown, TicketCheck } from 'lucide-react'
 import LottoDrawSchedule from '@/components/lotto/LottoDrawSchedule'
 import LottoGenerator from '@/components/lotto/LottoGenerator'
 import LottoResultBrowser from '@/components/lotto/LottoResultBrowser'
@@ -9,12 +9,14 @@ import { lottoResultSources } from '@/lib/content-sources'
 const CALC_PATH = '/lotto'
 const calcSeo = getCalculatorLinks(CALC_PATH)
 const prizeTiers = [
-  { rank: '1등', matches: 6, fixedPrize: null },
-  { rank: '2등', matches: 5, bonus: true, fixedPrize: null },
-  { rank: '3등', matches: 5, fixedPrize: null },
-  { rank: '4등', matches: 4, fixedPrize: 50_000 },
-  { rank: '5등', matches: 3, fixedPrize: 5_000 },
+  { rank: 1, matches: 6, fixedPrize: null },
+  { rank: 2, matches: 5, bonus: true, fixedPrize: null },
+  { rank: 3, matches: 5, fixedPrize: null },
+  { rank: 4, matches: 4, fixedPrize: 50_000 },
+  { rank: 5, matches: 3, fixedPrize: 5_000 },
 ]
+const variablePrizeTiers = prizeTiers.filter(tier => tier.fixedPrize === null)
+const variablePrizeHeaders = ['prize-payout', ...variablePrizeTiers.map(tier => `prize-rank-${tier.rank}`)].join(' ')
 
 export default function LottoPage() {
   return (
@@ -40,37 +42,43 @@ export default function LottoPage() {
       <details className="lotto-prizes">
         <summary>
           <h2>
-            <Ticket aria-hidden className="lotto-prizes__ticket" />
+            <TicketCheck aria-hidden className="lotto-prizes__ticket" />
             등수별 당첨 기준
-            <ChevronDown aria-hidden className="lotto-prizes__chevron" />
+            <span aria-hidden className="lotto-prizes__stub"><ChevronDown /></span>
           </h2>
         </summary>
-        <table id="prize-tiers" className="lotto-prize-table">
-          <caption className="sr-only">등수별 당첨 기준과 당첨금</caption>
-          <colgroup>
-            <col className="lotto-prize-table__rank" />
-            <col />
-            <col className="lotto-prize-table__payout" />
-          </colgroup>
-          <thead>
-            <tr>
-              <th scope="col">등수</th>
-              <th scope="col">당첨 기준</th>
-              <th scope="col">당첨금</th>
-            </tr>
-          </thead>
-          <tbody>
-            {prizeTiers.map(({ rank, matches, bonus, fixedPrize }) => (
-              <tr key={rank}>
-                <th scope="row"><span className="lotto-prize-rank">{rank}</span></th>
-                <td>
-                  {matches}개{bonus ? ' + 보너스' : ' 일치'}
-                </td>
-                <td>{fixedPrize === null ? '회차별 변동' : <strong>{fixedPrize.toLocaleString('ko-KR')}원</strong>}</td>
+        <div className="lotto-prizes__sheet">
+          <table id="prize-tiers" className="lotto-prize-table">
+            <caption className="sr-only">등수별 당첨 기준과 당첨금</caption>
+            <thead>
+              <tr>
+                <th scope="col">등수</th>
+                <th scope="col">당첨 기준</th>
+                <th scope="col" id="prize-payout">당첨금</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {prizeTiers.map(({ rank, matches, bonus, fixedPrize }) => (
+                <tr key={rank}>
+                  <th scope="row" id={`prize-rank-${rank}`}>
+                    <span className="lotto-prize-rank">{rank}<small>등</small></span>
+                  </th>
+                  <td>
+                    <b>{matches}개</b>{bonus ? <> <span className="lotto-prize-bonus">+ 보너스</span></> : ' 일치'}
+                  </td>
+                  {rank === variablePrizeTiers[0].rank && (
+                    <td className="lotto-prize-shared" rowSpan={variablePrizeTiers.length} headers={variablePrizeHeaders}>
+                      회차별 변동
+                    </td>
+                  )}
+                  {fixedPrize !== null && (
+                    <td className="lotto-prize-amount"><strong>{fixedPrize.toLocaleString('ko-KR')}</strong>원</td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </details>
 
       <div className="flex flex-col gap-8">

@@ -119,13 +119,19 @@ test('lotto prize table keeps each rank paired with its match and payout', () =>
   assert.deepEqual(rows, [
     ['등수', '당첨 기준', '당첨금'],
     ['1등', '6개 일치', '회차별 변동'],
-    ['2등', '5개 + 보너스', '회차별 변동'],
-    ['3등', '5개 일치', '회차별 변동'],
+    ['2등', '5개 + 보너스'],
+    ['3등', '5개 일치'],
     ['4등', '4개 일치', '50,000원'],
     ['5등', '3개 일치', '5,000원'],
   ])
-  assert.equal((table.match(/<th scope="col">/g) ?? []).length, 3)
-  assert.equal((table.match(/<th scope="row">/g) ?? []).length, 5)
+  assert.equal((table.match(/<th scope="col"/g) ?? []).length, 3)
+  const rankIds = [...table.matchAll(/<th scope="row" id="([^"]+)"/g)].map(match => match[1])
+  assert.equal(rankIds.length, 5)
+  const shared = table.match(/(<td\b[^>]*>)회차별 변동<\/td>/)?.[1]
+  assert.ok(shared)
+  assert.match(shared, /rowspan="3"/i)
+  assert.match(table, /<th scope="col" id="prize-payout">당첨금<\/th>/)
+  assert.equal(shared.match(/headers="([^"]+)"/)?.[1], ['prize-payout', ...rankIds.slice(0, 3)].join(' '))
 })
 
 test('round lookup accepts a pasted draw label without turning invalid input into a different draw', () => {
