@@ -1644,97 +1644,102 @@ input[type="range"]::-moz-range-thumb {
 
 /* 로또 등수별 당첨 기준 */
 .lotto-prizes {
-  --inset: clamp(14px, 3.5vw, 28px);
-  --ball-ink: #a1b5ff;
-  border: 1px solid var(--line-strong);
+  --prize-inset: clamp(.625rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--line-stronger);
   border-radius: var(--r-lg);
-  background: linear-gradient(125deg, #131c32, #0e1728 58%, #0c1423);
+  background: var(--bg-2);
 }
 .lotto-prizes > summary {
-  padding: 0 var(--inset);
+  padding-inline: var(--prize-inset);
+  border-radius: inherit;
   cursor: pointer;
   list-style: none;
-  border-radius: inherit;
 }
 .lotto-prizes > summary::-webkit-details-marker { display: none; }
 .lotto-prizes h2 {
   display: flex;
   align-items: center;
-  gap: .6rem;
+  gap: .625rem;
   min-height: 3.75rem;
   margin: 0;
   color: var(--ink);
-  font-size: 1.0625rem;
+  font-size: clamp(1rem, 2.3vw, 1.125rem);
   font-weight: 700;
   letter-spacing: -.025em;
 }
-.lotto-prizes__ticket { width: 1.25rem; height: 1.25rem; flex: none; color: var(--ball-ink); }
-.lotto-prizes__chevron { width: 1rem; height: 1rem; flex: none; margin-inline-start: auto; color: var(--sub); }
+.lotto-prizes__ticket {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  padding: .4rem;
+  border-radius: var(--r-sm);
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+.lotto-prizes__chevron {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-inline-start: auto;
+  color: var(--sub);
+}
 .lotto-prizes[open] .lotto-prizes__chevron { transform: rotate(180deg); }
+@media (hover: hover) {
+  .lotto-prizes > summary:hover .lotto-prizes__chevron { color: var(--brand); }
+}
+
 .lotto-prize-table {
-  width: 100%;
+  width: calc(100% - var(--prize-inset) - var(--prize-inset));
+  margin: 0 auto var(--prize-inset);
   table-layout: fixed;
-  border-collapse: separate;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
   border-spacing: 0;
-  margin-bottom: 6px;
+  border-collapse: separate;
   scroll-margin-block-start: 11rem;
-  font-size: .875rem;
-  line-height: 1.35;
+  font-size: clamp(.8125rem, 2.6vw, .9375rem);
+  line-height: 1.45;
   font-variant-numeric: tabular-nums;
 }
+.lotto-prize-table__rank { width: clamp(3rem, 17%, 5.5rem); }
+.lotto-prize-table__payout { width: 36%; }
 .lotto-prize-table :is(th, td) {
-  padding: .7rem 4px;
-  vertical-align: middle;
+  padding: .625rem clamp(.375rem, 1.8vw, 1rem);
   text-align: start;
+  vertical-align: middle;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-.lotto-prize-table :is(th, td):first-child { width: 23%; padding-inline-start: var(--inset); }
-.lotto-prize-table :is(th, td):last-child { width: 33%; padding-inline-end: var(--inset); text-align: end; }
+.lotto-prize-table tr > :first-child { text-align: center; }
+.lotto-prize-table tr > :last-child { text-align: end; }
 .lotto-prize-table thead th {
-  padding-block: .42rem;
-  border-block: 1px solid var(--line-strong);
-  color: #aebcd0;
+  padding-block: .5rem;
+  background: var(--bg-3);
+  color: var(--ink-2);
   font-size: .75rem;
-  font-weight: 550;
+  font-weight: 600;
 }
-.lotto-prize-table tbody th { color: var(--ink); font-size: 1rem; font-weight: 700; }
-.lotto-prize-table tbody tr + tr > * { border-top: 1px solid var(--line); }
-.lotto-prize-table tbody tr:first-child {
-  --ball-ink: #ead195;
-  background: linear-gradient(90deg, rgb(234 209 149 / 7%), transparent 70%);
+.lotto-prize-table thead th:first-child { border-start-start-radius: var(--r-sm); }
+.lotto-prize-table thead th:last-child { border-start-end-radius: var(--r-sm); }
+.lotto-prize-table tbody :is(th, td) { border-block-start: 1px solid var(--line-strong); }
+.lotto-prize-rank {
+  display: inline-block;
+  min-width: 2.25em;
+  padding: .12em .3em;
+  color: var(--ink);
+  font-weight: 700;
 }
-.lotto-prize-table tbody tr:first-child th { color: var(--ball-ink); }
-.lotto-prize-table tbody td:last-child { color: #acb9cd; }
-.lotto-prize-table td strong { color: var(--ink); font-weight: 650; }
-.lotto-prize-match { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; color: var(--ink-2); }
-.lotto-prize-balls { display: inline-flex; align-items: center; gap: 3px; }
-.lotto-prize-balls > i {
-  position: relative;
-  width: 8px;
-  height: 8px;
-  border: 1px solid #6d7991;
-  border-radius: 50%;
+.lotto-prize-table tbody tr:first-child .lotto-prize-rank {
+  border-radius: .375rem;
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
 }
-.lotto-prize-balls > [data-hit] { background: var(--ball-ink); border-color: var(--ball-ink); }
-.lotto-prize-balls > [data-bonus] { background: #83dfc3; border-color: #83dfc3; }
-.lotto-prize-balls > [data-bonus]::before, .lotto-prize-balls > [data-bonus]::after {
-  content: '';
-  position: absolute;
-  inset: 50% auto auto 50%;
-  width: 5px;
-  height: 1px;
-  background: #0d2130;
-  transform: translate(-50%, -50%);
-}
-.lotto-prize-balls > [data-bonus]::after { transform: translate(-50%, -50%) rotate(90deg); }
+.lotto-prize-table td { color: var(--ink-2); }
+.lotto-prize-table td:last-child { color: var(--sub); }
+.lotto-prize-table td strong { color: var(--ink); font-weight: 700; }
 @media (min-width: 640px) {
-  .lotto-prizes h2 { min-height: 4.25rem; font-size: 1.125rem; }
-  .lotto-prize-table { font-size: .9375rem; }
-  .lotto-prize-table tbody :is(th, td) { padding-block: 1rem; }
-  .lotto-prize-match { flex-direction: row; align-items: center; flex-wrap: wrap; gap: .4rem 1rem; }
-  .lotto-prize-balls { order: -1; gap: 4px; }
-  .lotto-prize-balls > i { width: 10px; height: 10px; }
+  .lotto-prizes h2 { min-height: 4.25rem; }
+  .lotto-prize-table tbody :is(th, td) { padding-block: .8rem; }
 }
 
 /* 로또 — 하단 안내 */

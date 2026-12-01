@@ -117,17 +117,25 @@ test('lotto prize table keeps each rank paired with its match and payout', () =>
     [...row.matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/g)].map(([, cell]) => cell.replace(/<[^>]+>/g, ''))
   )
   assert.deepEqual(rows, [
-    ['등수', '맞힌 번호', '당첨금'],
-    ['1등', '6개', '회차별 변동'],
+    ['등수', '당첨 기준', '당첨금'],
+    ['1등', '6개 일치', '회차별 변동'],
     ['2등', '5개 + 보너스', '회차별 변동'],
-    ['3등', '5개', '회차별 변동'],
-    ['4등', '4개', '5만 원'],
-    ['5등', '3개', '5,000원'],
+    ['3등', '5개 일치', '회차별 변동'],
+    ['4등', '4개 일치', '50,000원'],
+    ['5등', '3개 일치', '5,000원'],
   ])
-  const tracks = [...table.matchAll(/<span class="lotto-prize-balls" aria-hidden="true">([\s\S]*?)<\/span>/g)]
-  assert.deepEqual(tracks.map(([, balls]) => [
-    (balls.match(/<i\b/g) ?? []).length,
-    (balls.match(/data-hit="true"/g) ?? []).length,
-    (balls.match(/data-bonus="true"/g) ?? []).length,
-  ]), [[6, 6, 0], [6, 5, 1], [6, 5, 0], [6, 4, 0], [6, 3, 0]])
+  assert.equal((table.match(/<th scope="col">/g) ?? []).length, 3)
+  assert.equal((table.match(/<th scope="row">/g) ?? []).length, 5)
+})
+
+test('round lookup accepts a pasted draw label without turning invalid input into a different draw', () => {
+  const { parseRoundInput } = require('../lib/lotto/schedule.ts')
+  for (const text of ['1252', '1252회', '1,252', ' 제 1,252회 ']) {
+    assert.equal(parseRoundInput(text), 1252, text)
+  }
+  assert.equal(parseRoundInput('1'), 1)
+  assert.equal(parseRoundInput('99,999'), 99_999)
+  for (const text of ['', '0', '-1', '12.5', '12 5', '12,5', '1e3', '100000', '제1252회 5']) {
+    assert.equal(parseRoundInput(text), null, text)
+  }
 })
