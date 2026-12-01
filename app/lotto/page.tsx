@@ -12,8 +12,8 @@ const prizeTiers = [
   { rank: '1등', matches: 6, fixedPrize: null },
   { rank: '2등', matches: 5, bonus: true, fixedPrize: null },
   { rank: '3등', matches: 5, fixedPrize: null },
-  { rank: '4등', matches: 4, fixedPrize: '5만 원' },
-  { rank: '5등', matches: 3, fixedPrize: '5,000원' },
+  { rank: '4등', matches: 4, fixedPrize: 50_000 },
+  { rank: '5등', matches: 3, fixedPrize: 5_000 },
 ]
 
 export default function LottoPage() {
@@ -47,28 +47,26 @@ export default function LottoPage() {
         </summary>
         <table id="prize-tiers" className="lotto-prize-table">
           <caption className="sr-only">등수별 당첨 기준과 당첨금</caption>
+          <colgroup>
+            <col className="lotto-prize-table__rank" />
+            <col />
+            <col className="lotto-prize-table__payout" />
+          </colgroup>
           <thead>
             <tr>
               <th scope="col">등수</th>
-              <th scope="col">맞힌 번호</th>
+              <th scope="col">당첨 기준</th>
               <th scope="col">당첨금</th>
             </tr>
           </thead>
           <tbody>
             {prizeTiers.map(({ rank, matches, bonus, fixedPrize }) => (
               <tr key={rank}>
-                <th scope="row">{rank}</th>
+                <th scope="row"><span className="lotto-prize-rank">{rank}</span></th>
                 <td>
-                  <div className="lotto-prize-match">
-                    <span>{matches}개{bonus && ' + 보너스'}</span>
-                    <span className="lotto-prize-balls" aria-hidden="true">
-                      {Array.from({ length: 6 }, (_, index) => (
-                        <i key={index} data-hit={index < matches || undefined} data-bonus={(bonus && index === matches) || undefined} />
-                      ))}
-                    </span>
-                  </div>
+                  {matches}개{bonus ? ' + 보너스' : ' 일치'}
                 </td>
-                <td>{fixedPrize ? <strong>{fixedPrize}</strong> : '회차별 변동'}</td>
+                <td>{fixedPrize === null ? '회차별 변동' : <strong>{fixedPrize.toLocaleString('ko-KR')}원</strong>}</td>
               </tr>
             ))}
           </tbody>

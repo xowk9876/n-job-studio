@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Search } from 'lucide-react'
 
-import { fromIsoDate } from '@/lib/lotto/schedule'
+import { fromIsoDate, parseRoundInput } from '@/lib/lotto/schedule'
 import type { LottoRoundResult } from '@/lib/lotto/types'
 
 import { BALL_ROW_CLASS, LottoBall } from './LottoBall'
@@ -150,11 +150,10 @@ export default function LottoResultBrowser() {
 
   const handleRoundSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const digits = roundInput.replace(/[^\d]/g, '')
-    const parsed = Number(digits)
+    const parsed = parseRoundInput(roundInput)
 
-    if (!digits || !Number.isInteger(parsed) || parsed < 1) {
-      setError('1 이상의 회차 번호를 입력해 주세요.')
+    if (parsed === null) {
+      setError('회차는 1~99,999 사이의 정수로 입력해 주세요.')
       return
     }
     if (latestVerified && latestRound !== null && parsed > latestRound) {
@@ -303,11 +302,10 @@ export default function LottoResultBrowser() {
               id="lotto-round-input"
               type="text"
               inputMode="numeric"
-              pattern="[0-9]*"
               autoComplete="off"
-              maxLength={5}
+              spellCheck={false}
               value={roundInput}
-              onChange={event => setRoundInput(event.target.value.replace(/[^\d]/g, ''))}
+              onChange={event => setRoundInput(event.target.value)}
               placeholder="회차"
               className="glass-input h-10 w-full py-0 pr-9 text-[14px]"
             />
