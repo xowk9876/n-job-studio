@@ -163,6 +163,11 @@ test('all calculators reject invalid and non-finite values without NaN or unboun
 test('numeric input validates multiplied values and rejects negative/exponential text', () => {
   assert.equal(parseNumericInput('5,000', 10000), 50_000_000)
   assert.equal(parseNumericInput('3.125', 1, true, 0, 100), 3.125)
+  assert.equal(parseNumericInput('3,5', 1, true, 0, 100), null)
+  for (const bad of ['12,34', '1,,234', ',123', '1,234.5,6']) {
+    assert.equal(parseNumericInput(bad, 10000), null, bad)
+  }
+  assert.equal(parseNumericInput('1,234.56', 10000), 12_345_600)
   for (const bad of ['9'.repeat(400), '-20', '1e5', '1.2.3']) assert.equal(parseNumericInput(bad, 10000), null)
   assert.equal(parseNumericInput('100000001', 10000), null)
   assert.equal(parseNumericInput('101', 1, true, 0, 100), null)

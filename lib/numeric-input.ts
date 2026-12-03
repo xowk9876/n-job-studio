@@ -1,7 +1,12 @@
 import { inRange, MAX_MONEY } from './input-validation'
 
+export function hasValidCommaGrouping(text: string): boolean {
+  return !text.includes(',') || /^\d{1,3}(?:,\d{3})+(?:\.\d*)?$/.test(text)
+}
+
 /** 만원 입력은 소수점 넷째 자리(1원)까지 정수로 변환한다. */
 export function parseNumericInput(text: string, multiplier: 1 | 10000 = 1, decimal = false, min = 0, max = MAX_MONEY): number | null {
+  if (!hasValidCommaGrouping(text)) return null
   const raw = text.replace(/,/g, '')
   let value: number
   if (multiplier === 10000) {

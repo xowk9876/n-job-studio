@@ -2,7 +2,7 @@
 
 import { forwardRef, useState, useId, InputHTMLAttributes } from 'react'
 
-import { parseNumericInput } from '@/lib/numeric-input'
+import { hasValidCommaGrouping, parseNumericInput } from '@/lib/numeric-input'
 import { MAX_MONEY } from '@/lib/input-validation'
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value' | 'type' | 'defaultValue'> & {
@@ -56,11 +56,20 @@ const NumericInput = forwardRef<HTMLInputElement, Props>(function NumericInput(
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawInput = e.target.value
-    const next = parseNumericInput(rawInput, multiplier, allowDecimal, Number(min), Number(max))
+    const { inputType, data } = e.nativeEvent as InputEvent
+    // 기존 표시값에서 숫자를 편집하면 자동으로 넣은 천 단위 쉼표의 위치가 달라진다.
+    const editingGroupedValue = !error && display.includes(',') && (
+      inputType?.startsWith('delete') || (inputType === 'insertText' && /^[\d.]+$/.test(data ?? ''))
+    )
+    const input = editingGroupedValue ? rawInput.replace(/,/g, '') : rawInput
+    const next = parseNumericInput(input, multiplier, allowDecimal, Number(min), Number(max))
     if (next === null) {
-      const hint = unit === '만원' && /\.\d{5,}$/.test(rawInput)
-        ? '만원 단위는 소수점 넷째 자리(1원)까지 입력할 수 있습니다.'
-        : `${Number(min) / multiplier}~${(Number(max) / multiplier).toLocaleString('ko-KR')}${unit ?? ''} 범위의 숫자를 입력하세요.`
+      let hint = `${Number(min) / multiplier}~${(Number(max) / multiplier).toLocaleString('ko-KR')}${unit ?? ''} 범위의 숫자를 입력하세요.`
+      if (!hasValidCommaGrouping(input)) {
+        hint = '쉼표는 천 단위로, 소수점은 점(.)으로 입력하세요.'
+      } else if (unit === '만원' && /\.\d{5,}$/.test(rawInput)) {
+        hint = '만원 단위는 소수점 넷째 자리(1원)까지 입력할 수 있습니다.'
+      }
       setDraft({ value, text: rawInput, error: hint + ' 마지막으로 입력한 유효한 값으로 계산합니다.' })
       return
     }
