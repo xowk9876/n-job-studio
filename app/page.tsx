@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Wallet, Briefcase, Landmark, PiggyBank, KeyRound, Ticket, ArrowRight, Shield, Scale, Lock } from 'lucide-react'
+import { Wallet, Briefcase, Landmark, PiggyBank, TrendingUp, KeyRound, Ticket, ArrowRight, Shield, Scale, Lock } from 'lucide-react'
 import HomeGuideHub from '@/components/home/HomeGuideHub'
 import HomeAppShortcut from '@/components/home/HomeAppShortcut'
-import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL, jsonLd } from '@/lib/seo'
+import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL, guideTagColors, jsonLd } from '@/lib/seo'
 import { buildGoogleAlternates } from '@/lib/seo-platform'
 import { calcSalary } from '@/lib/salary'
 
@@ -22,7 +22,7 @@ const heroPreview = calcSalary({
 const fmtWon = (n: number) => n.toLocaleString('ko-KR')
 
 const homeTitle = '머니핏 계산기 | 연봉 실수령액·퇴직금·대출 이자'
-const homeDescription = '세후 월급과 퇴직금, 주담대 월 상환액, 예금·적금 만기액, 전월세 전환액을 계산하세요. 로또 번호 생성기도 이용할 수 있어요.'
+const homeDescription = '세후 월급과 퇴직금, 대출 상환액, 예금·적금 이자, 주식 투자 손익과 전월세 전환액을 계산하세요. 로또 번호 생성기도 이용할 수 있어요.'
 const homeUrl = `${SITE_URL}/`
 
 export const metadata: Metadata = {
@@ -68,6 +68,13 @@ const calculators = [
     desc: '단리·월복리와 세후 만기 수령액 비교',
     color: '#3ee0a5',
     Icon: PiggyBank,
+  },
+  {
+    href: '/stock',
+    label: '주식 손익 계산기',
+    desc: '내 종목의 수익률과 원화 손익 확인',
+    color: guideTagColors.투자,
+    Icon: TrendingUp,
   },
   {
     href: '/jeonse',

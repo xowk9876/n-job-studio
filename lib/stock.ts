@@ -1,0 +1,101 @@
+import { MAX_MONEY } from './input-validation'
+import { parseNumericInput } from './numeric-input'
+
+export type StockDraft = {
+  mode: 'price' | 'rate'
+  direction: 'up' | 'down'
+  name: string
+  principal: string
+  buy: string
+  current: string
+  rate: string
+}
+
+export const emptyStockDraft: StockDraft = {
+  mode: 'price', direction: 'up', name: '', principal: '', buy: '', current: '', rate: '',
+}
+
+export const stockFields = {
+  principal: { label: '투자원금', unit: '원', placeholder: '1,000,000', places: 0, min: 1, max: MAX_MONEY },
+  buy: { label: '평균 매수가', unit: '원', placeholder: '50,000', places: 2, min: 0.01, max: MAX_MONEY },
+  current: { label: '현재가', unit: '원', placeholder: '55,000', places: 2, min: 0, max: MAX_MONEY },
+  rate: { label: '등락률', unit: '%', placeholder: '10', places: 4, min: 0, max: 1_000_000 },
+} as const
+export type StockField = keyof typeof stockFields
+
+export function restoreStockDraft(saved: unknown): StockDraft {
+  const restored = { ...emptyStockDraft }
+  if (typeof saved !== 'object' || !saved) return restored
+  const values = saved as Partial<Record<keyof StockDraft, unknown>>
+  if (values.mode === 'rate') restored.mode = 'rate'
+  if (values.direction === 'down') restored.direction = 'down'
+  for (const key of ['name', 'principal', 'buy', 'current', 'rate'] as const) {
+    const value = values[key]
+    if (typeof value === 'string') restored[key] = value.slice(0, key === 'name' ? 40 : 30)
+  }
+  return restored
+}
+
+type StockResult = {
+  valuation: number
+  profit: number
+  returnPct: number
+  recoveryPct: number | null
+}
+type StockEvaluation = {
+  errors: Partial<Record<StockField, string>>
+  rangeError?: string
+  result?: StockResult
+}
+
+export function evaluateStock(draft: StockDraft): StockEvaluation {
+  const errors: StockEvaluation['errors'] = {}
+  function read(key: StockField): number | null {
+    const raw = draft[key].trim()
+    if (!raw) return null
+    const { places, min, max, unit } = stockFields[key]
+    const limit = key === 'rate' && draft.direction === 'down' ? 100 : max
+    const fraction = raw.split('.')[1]
+    const amount = raw === '.' ? null : parseNumericInput(raw, 1, places > 0, min, limit)
+    if (amount === null || (fraction?.length ?? 0) > places) {
+      const precision = places ? `소수 ${places}자리까지` : '정수로'
+      errors[key] = `${min.toLocaleString('ko-KR')}~${limit.toLocaleString('ko-KR')}${unit} 범위에서 ${precision} 입력하세요.`
+      return null
+    }
+    return amount
+  }
+
+  const principal = read('principal')
+  let basis: number
+  let ending: number
+  if (draft.mode === 'price') {
+    const buy = read('buy')
+    const current = read('current')
+    if (buy === null || current === null) return { errors }
+    basis = Math.round(buy * 100)
+    ending = Math.round(current * 100)
+  } else {
+    const rate = read('rate')
+    if (rate === null) return { errors }
+    basis = 1_000_000 // 100%를 0.0001% 단위로 표현
+    ending = basis + (draft.direction === 'down' ? -1 : 1) * Math.round(rate * 10_000)
+  }
+  if (principal === null) return { errors }
+
+  // 매수가와 현재가의 비율을 유지한 채 최종 평가액만 원 단위로 반올림한다.
+  const numerator = BigInt(principal) * BigInt(ending)
+  const denominator = BigInt(basis)
+  const valuation = Number((numerator * BigInt(2) + denominator) / (denominator * BigInt(2)))
+  if (!Number.isSafeInteger(valuation)) {
+    return { errors, rangeError: '평가금액이 원 단위로 표시할 수 있는 범위를 넘습니다. 입력값을 확인하세요.' }
+  }
+  return {
+    errors,
+    result: {
+      valuation,
+      profit: valuation - principal,
+      returnPct: (ending - basis) / basis * 100,
+      recoveryPct: ending > 0 && ending < basis ? (basis - ending) / ending * 100 : null,
+    },
+  }
+}

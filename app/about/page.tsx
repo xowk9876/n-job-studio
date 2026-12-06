@@ -39,7 +39,7 @@ export default function AboutPage() {
           머니핏 계산기는 어떻게 만들어졌나
         </h1>
         <p className="mt-4 text-[14.5px] text-[color:var(--sub)] leading-relaxed">
-          연봉·퇴직금·대출·저축·전월세의 예상 금액을 비교할 수 있는 무료 계산기입니다.
+          연봉·퇴직금·대출·저축·주식·전월세의 예상 금액을 확인할 수 있는 무료 계산기입니다.
           각 페이지에서 계산 기준과 적용 범위를 함께 확인할 수 있습니다.
         </p>
       </header>
@@ -70,6 +70,9 @@ export default function AboutPage() {
             <li>
               <strong className="text-white">적금·예금</strong> — 소득세법 제129조 이자소득 원천징수세율
               15.4%(소득세 14% + 지방소득세 1.4%).
+            </li>
+            <li>
+              <Link href="/stock" className="text-[color:var(--brand)] underline">주식 손익</Link>은 입력한 투자원금과 주가 변동을 기준으로 계산합니다. 거래 비용·배당·환율 변동은 제외합니다.
             </li>
             <li>
               <strong className="text-white">전월세 전환</strong> — 주택임대차보호법 제7조의2, 시행령

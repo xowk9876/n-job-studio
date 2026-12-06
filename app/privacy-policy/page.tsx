@@ -38,7 +38,7 @@ export default function PrivacyPolicyPage() {
         <h1 className="font-display text-[28px] md:text-[34px] font-bold text-white tracking-tight">
           개인정보처리방침
         </h1>
-        <p className="mt-3 text-[13px] text-[color:var(--muted)]">시행일: 2026년 1월 1일 · 최종 수정: 2026년 10월 31일 (실제 기능·저장 방식 설명 정정)</p>
+        <p className="mt-3 text-[13px] text-[color:var(--muted)]">2026년 1월 1일 시행 · 2026년 12월 6일 수정</p>
       </header>
 
       <div className="space-y-8 text-[14.5px] text-[color:var(--sub)] leading-[1.85]">
@@ -54,7 +54,7 @@ export default function PrivacyPolicyPage() {
         <section>
           <h2 className="font-display text-[18px] font-semibold text-white mb-3">2. 계산 입력값과 브라우저 저장</h2>
           <p>회원가입·로그인 없이 이용할 수 있습니다. 연봉·대출금·저축액 등 금융 계산 입력값은 브라우저에서 처리하며 계산을 위해 서버로 전송하지 않습니다.</p>
-          <p className="mt-3">다섯 금융 계산기의 입력값은 같은 브라우저에서 다시 사용할 수 있도록 로컬 저장소(localStorage)에 저장됩니다. 새로고침하거나 브라우저를 닫아도 남을 수 있으며, 기기·브라우저 간에 동기화하지 않습니다.</p>
+          <p className="mt-3">금융 계산기의 입력값은 같은 브라우저에서 다시 사용할 수 있도록 로컬 저장소(localStorage)에 저장됩니다. 주식 손익 계산기에는 마지막으로 입력한 종목명과 계산 조건이 남습니다. 기기·브라우저 간에 동기화하지 않습니다.</p>
           <p className="mt-3">공용 기기에서는 사용 후 브라우저 설정에서 이 사이트의 저장 데이터를 삭제하세요. 삭제하면 저장된 입력값이 초기화됩니다.</p>
         </section>
 

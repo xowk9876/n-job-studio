@@ -4,6 +4,7 @@ const guideLinks = [
   { href: '/guide/dsr-stress-test-2026', label: '스트레스 DSR', shortLabel: 'DSR' },
   { href: '/guide/severance-calculation-guide', label: '퇴직금 가이드', shortLabel: '퇴직금' },
   { href: '/guide/isa-vs-regular-savings', label: 'ISA 절세', shortLabel: 'ISA' },
+  { href: '/guide/stock-profit-guide', label: '주식 손익 계산기 사용법', shortLabel: '주식 손익' },
   { href: '/guide/jeonse-safety-2026', label: '전세 보증금 확인', shortLabel: '전세 확인' },
   { href: '/guide/lotto-tax-guide', label: '로또 세금·수령', shortLabel: '로또·세금' },
 ] as const
@@ -13,6 +14,7 @@ const calc = [
   { href: '/severance', label: '퇴직금', shortLabel: '퇴직금' },
   { href: '/mortgage', label: '대출 이자', shortLabel: '대출' },
   { href: '/savings', label: '적금·예금', shortLabel: '적금·예금' },
+  { href: '/stock', label: '주식 손익', shortLabel: '주식' },
   { href: '/jeonse', label: '전월세 전환', shortLabel: '전월세' },
   { href: '/lotto', label: '로또 번호 생성', shortLabel: '로또' },
 ] as const

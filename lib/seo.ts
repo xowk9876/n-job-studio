@@ -10,6 +10,7 @@ export const calculatorUpdatedAt: Record<string, string> = {
   '/mortgage': '2026-11-27',
   '/severance': '2026-11-27',
   '/savings': '2026-11-27',
+  '/stock': '2026-12-06',
   '/jeonse': '2026-11-27',
   '/lotto': '2026-12-01',
 }
@@ -36,7 +37,17 @@ export const salaryGuide = {
   updatedAt: SALARY_GUIDE_UPDATED_AT,
 } as const
 
+export const stockGuide = {
+  slug: 'stock-profit-guide',
+  title: '주식 손익 계산기 사용법',
+  description: '투자원금과 주가로 평가손익을 구하고, 등락률만 알 때 손익을 계산하는 방법을 100만원 투자 예시로 확인하세요.',
+  tag: '투자',
+  calculatorPath: '/stock',
+  updatedAt: '2026-12-06',
+} as const
+
 export const guideItems = [
+  stockGuide,
   salaryGuide,
   {
     slug: 'dsr-stress-test-2026',

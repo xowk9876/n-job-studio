@@ -12,7 +12,7 @@ export default function Image() {
         <div style={{ width: 72, height: 72, borderRadius: 20, background: 'linear-gradient(135deg, #4d9cf5, #3ee0a5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 36, fontWeight: 'bold', color: '#fff', boxShadow: '0 8px 32px rgba(107,175,255,0.4)' }}><WonMark /></div>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
           <span style={{ fontSize: 60, fontWeight: 900, color: '#ffffff', letterSpacing: '-0.03em', lineHeight: 1.1, textAlign: 'center' }}>머니핏 계산기</span>
-          <span style={{ fontSize: 30, color: 'rgba(255,255,255,0.65)', fontWeight: 500, textAlign: 'center' }}>연봉 · 대출 · 퇴직금 · 적금 · 전월세 · 로또</span>
+          <span style={{ fontSize: 30, color: 'rgba(255,255,255,0.65)', fontWeight: 500, textAlign: 'center' }}>연봉 · 대출 · 퇴직금 · 적금 · 주식 · 전월세 · 로또</span>
         </div>
         <div style={{ display: 'flex', gap: 16, marginTop: 8 }}>
           {[{e:'💰',l:'연봉'},{e:'🏠',l:'대출'},{e:'💼',l:'퇴직금'},{e:'🐷',l:'적금'},{e:'🏢',l:'전월세'},{e:'🎰',l:'로또'}].map((item,i)=>(

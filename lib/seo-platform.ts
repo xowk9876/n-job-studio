@@ -69,6 +69,7 @@ export const calculatorFeedItems = [
   { path: '/mortgage', title: '주택담보대출 원리금 계산기', description: '첫 달 원금·이자, 마지막 달 납입액과 총이자 비교' },
   { path: '/severance', title: '퇴직금 계산기', description: '평균임금·통상임금 기준 세전 퇴직금 예상' },
   { path: '/savings', title: '적금·예금 이자 계산기', description: '세후 이자·ISA 비과세 비교' },
+  { path: '/stock', title: '주식 손익 계산기', description: '내 종목의 평균 매수가와 현재가 또는 등락률로 수익률, 원화 평가손익과 평가금액을 계산합니다.' },
   { path: '/jeonse', title: '전월세 전환 계산기', description: '전환율 입력·보증금과 월세 환산' },
   { path: '/lotto', title: '로또 번호 생성기', description: '최신 당첨번호 조회 및 6/45 번호 생성' },
 ] as const

@@ -2,7 +2,7 @@
 
 import { forwardRef, useState, useId, InputHTMLAttributes } from 'react'
 
-import { hasValidCommaGrouping, parseNumericInput } from '@/lib/numeric-input'
+import { hasValidCommaGrouping, normalizeNumericEdit, parseNumericInput } from '@/lib/numeric-input'
 import { MAX_MONEY } from '@/lib/input-validation'
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value' | 'type' | 'defaultValue'> & {
@@ -56,12 +56,7 @@ const NumericInput = forwardRef<HTMLInputElement, Props>(function NumericInput(
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawInput = e.target.value
-    const { inputType, data } = e.nativeEvent as InputEvent
-    // 기존 표시값에서 숫자를 편집하면 자동으로 넣은 천 단위 쉼표의 위치가 달라진다.
-    const editingGroupedValue = !error && display.includes(',') && (
-      inputType?.startsWith('delete') || (inputType === 'insertText' && /^[\d.]+$/.test(data ?? ''))
-    )
-    const input = editingGroupedValue ? rawInput.replace(/,/g, '') : rawInput
+    const input = normalizeNumericEdit(rawInput, display, Boolean(error), e.nativeEvent as InputEvent)
     const next = parseNumericInput(input, multiplier, allowDecimal, Number(min), Number(max))
     if (next === null) {
       let hint = `${Number(min) / multiplier}~${(Number(max) / multiplier).toLocaleString('ko-KR')}${unit ?? ''} 범위의 숫자를 입력하세요.`
