@@ -19,5 +19,7 @@ export function monthlyWithholding(monthlyPay: number, family: number, children 
     else if (monthlyPay > 10_000_000) tax += 25_000 + (monthlyPay - 10_000_000) * 0.98 * 0.35
   }
   const childCredit = children === 0 ? 0 : children === 1 ? 20_830 : 45_830 + (children - 2) * 33_330
-  return Math.floor(Math.max(0, tax - childCredit) / 10) * 10
+  // 소득세법 제86조: 자녀 공제 후 월 원천징수세액이 1,000원 미만이면 징수하지 않는다.
+  const withholding = Math.floor((tax - childCredit) / 10) * 10
+  return withholding >= 1_000 ? withholding : 0
 }

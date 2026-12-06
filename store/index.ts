@@ -116,6 +116,7 @@ export const useMortgageStore = create<MortgageStore>()(
 interface SeveranceStore {
   avgMonthly3: number
   annualBonus: number
+  annualLeavePay: number
   startDate: string
   endDate: string
   regularHourlyWage: number  // 통상시급 (선택, 0이면 미적용)
@@ -126,6 +127,7 @@ export const useSeveranceStore = create<SeveranceStore>()(
     (set) => ({
       avgMonthly3: 3_500_000,
       annualBonus: 0,
+      annualLeavePay: 0,
       startDate: '2020-01-01',
       // 저장값 복원이 끝난 뒤 빈 값에만 오늘 날짜를 채운다.
       endDate: '',

@@ -44,6 +44,7 @@ export interface JeonseRisk {
 export interface JeonseResult {
   error?: string
   // 전세→월세
+  legalMonthlyCap?: number    // 기존 보증금의 월세 전환에 적용되는 원 단위 상한
   monthlyRent?: number        // 전환 후 월세 (원)
   // 월세→전세
   jeonseDeposit?: number      // 전환 후 전세 보증금 (원)
@@ -84,7 +85,6 @@ function buildRisk(deposit: number, marketPrice?: number): JeonseRisk | undefine
 
 export function calcJeonse(input: JeonseInput): JeonseResult {
   const { direction, conversionRate, marketPrice } = input
-  const rate = conversionRate / 100
 
   // 0 또는 음수 전환율 가드 (Division by Zero 방지)
   if (!inRange(conversionRate, 0.001, MAX_RATE) || !['jeonse-to-wolse', 'wolse-to-jeonse'].includes(direction) ||
@@ -108,7 +108,9 @@ export function calcJeonse(input: JeonseInput): JeonseResult {
     const diff = jeonseDeposit - wolseDeposit
 
     // 월세 = (전세 보증금 - 월세 보증금) × 전환율 / 12
-    const monthlyRent = Math.round((diff * rate) / 12)
+    const legalMonthlyCap = Math.floor(diff * DEFAULT_CONVERSION_RATE / 1200)
+    const estimatedRent = Math.round(diff * conversionRate / 1200)
+    const monthlyRent = conversionRate <= DEFAULT_CONVERSION_RATE ? Math.min(estimatedRent, legalMonthlyCap) : estimatedRent
     const annualCost = monthlyRent * 12
     const breakEvenRate = OPPORTUNITY_RATE
 
@@ -118,6 +120,7 @@ export function calcJeonse(input: JeonseInput): JeonseResult {
 
     return {
       monthlyRent,
+      legalMonthlyCap,
       annualCost,
       breakEvenRate,
       suggestion,
@@ -130,7 +133,7 @@ export function calcJeonse(input: JeonseInput): JeonseResult {
   const currentWolseDeposit = input.currentWolseDeposit ?? 0
 
   // 전세 보증금 = 월세 보증금 + (월세 × 12 / 전환율)
-  const additionalDeposit = Math.round((currentWolse * 12) / rate)
+  const additionalDeposit = Math.round(currentWolse * 1200 / conversionRate)
   const jeonseDeposit = currentWolseDeposit + additionalDeposit
   if (!Number.isSafeInteger(jeonseDeposit)) {
     return { error: '계산 결과가 지원 범위를 넘습니다. 금액·전환율을 확인해주세요.', jeonseDeposit: 0, annualCost: 0, breakEvenRate: OPPORTUNITY_RATE, suggestion: '입력을 확인해주세요.' }

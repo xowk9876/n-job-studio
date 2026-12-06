@@ -33,6 +33,12 @@ test('official monthly child deduction and non-negative tax', () => {
   assert.equal(monthlyWithholding(3_000_000, 3, 2), 0)
   assert.equal(monthlyWithholding(10_000_000, 4, 3), 1_091_680)
 })
+test('자녀 공제 뒤 소득세가 1,000원 미만이면 소득세와 지방소득세를 징수하지 않는다', () => {
+  const input = { ...salary, annualSalary: 2_270_000 * 12, dependents: 2, children: 1 }
+  assert.equal(calcSalary(input).incomeTax, 0)
+  assert.equal(calcSalary(input).localTax, 0)
+  assert.equal(monthlyWithholding(2_290_000, 2, 1), 1_010)
+})
 test('official high-income formulas at bracket boundaries', () => {
   const base = 1_507_400
   for (const [income, extra] of [[14_000_000,1_397_000],[28_000_000,6_610_600],[30_000_000,7_394_600],[45_000_000,13_394_600],[87_000_000,31_034_600],[100_000_000,36_884_600]]) {
@@ -95,6 +101,16 @@ test('severance: calendar anniversary, leap year, invalid date, ordinary wage fl
   assert.equal(parseCalendarDate('2026-02-29'), null)
   assert.ok(parseCalendarDate('2024-02-29'))
 })
+test('고용노동부 예제의 산입 대상 연차수당과 재직일수를 반영한다', () => {
+  const input = { avgMonthly3: 2_360_000, annualBonus: 4_000_000, annualLeavePay: 300_000, startDate: '2014-10-02', endDate: '2017-09-15' }
+  const result = calcSeverance(input)
+  assert.equal(result.workDays, 1080)
+  assert.equal(result.averageDailyWage, 8_155_000 / 92)
+  assert.equal(result.severancePay, 7_868_434)
+  assert.ok(calcSeverance({ ...input, annualLeavePay: -1 }).error)
+  assert.ok(calcSeverance({ ...input, startDate: '1970-01-01', endDate: '2035-01-01', regularHourlyWage: 1_000_000_000_000 }).error)
+  assert.equal(calcSeverance(retirement).severancePay, calcSeverance({ ...retirement, annualLeavePay: 0 }).severancePay)
+})
 test('severance average wage matches the labour ministry calculator at month ends', () => {
   // 입력은 마지막 근무일. 3개월 산정기간은 그 다음 날(법적 퇴직일) 기준.
   for (const [endDate, days] of [
@@ -117,6 +133,15 @@ for (const type of ['equal-payment', 'equal-principal', 'bullet']) {
     }
   })
 }
+test('장기 상환표는 매월 잔액을 약정 곡선에 맞춰 마지막 달까지 원금을 나눠 갚는다', () => {
+  const fixed = calcMortgage({ type: 'equal-payment', principal: 100_000_000, annualRate: 15, years: 50 })
+  assert.equal(fixed.schedule.at(-1).payment, 1_250_725)
+  assert.equal(fixed.totalInterest, 650_434_805)
+  assert.ok(fixed.schedule.every(row => Math.abs(row.payment - 1_250_725) <= 1))
+  const equal = calcMortgage({ type: 'equal-principal', principal: 100_000, annualRate: 0, years: 50 })
+  assert.equal(equal.schedule.at(-1).principal, 167)
+  assert.ok(equal.schedule.every(row => [166, 167].includes(row.principal)))
+})
 test('DSR tiny interest behaves like zero interest and existing debt reduces available payment', () => {
   const input = { annualIncome: 60_000_000, existingDebtMonthlyPmt: 0, annualRate: 0, stressBps: 0, years: 30, dsrCap: 40 }
   assert.equal(calcDsrLimit(input).maxPrincipal, 720_000_000)
@@ -130,9 +155,19 @@ test('savings: independent 12-month simple-interest example and ISA tax', () => 
   const r = calcSavings(savings)
   assert.equal(r.principal, 6_000_000)
   assert.equal(r.grossInterest, 162_500)
-  assert.equal(r.taxAmount, 25_025)
-  assert.equal(r.maturityAmount, 6_137_475)
+  assert.equal(r.taxAmount, 25_020)
+  assert.equal(r.maturityAmount, 6_137_480)
   assert.equal(r.isa.isaTax, 0)
+})
+test('예금은 세전 이자와 세목별 끝수를 처리하고 ISA 일반형 한도 초과분에만 과세한다', () => {
+  const input = { ...savings, type: 'deposit', amount: 4_975, annualRate: 4 }
+  assert.equal(calcSavings(input).grossInterest, 199)
+  assert.equal(calcSavings(input).taxAmount, 20)
+  assert.equal(calcSavings({ ...input, amount: 4_974 }).grossInterest, 198)
+  const over = calcSavings({ ...input, amount: 50_025_000 })
+  assert.equal(over.grossInterest, 2_001_000)
+  assert.equal(over.isa.isaTax, 90)
+  assert.equal(calcSavings({ ...input, amount: 50_000_000 }).isa.isaTax, 0)
 })
 test('compound savings preserve won precision for small rates and long terms', () => {
   // Independently evaluated at 80 decimal places using the annuity-due formula.
@@ -145,6 +180,14 @@ test('jeonse conversion and low ratio never promises safety', () => {
   assert.equal(r.monthlyRent, 1_041_667)
   assert.doesNotMatch(r.risk.label, /안전/)
   assert.ok(calcJeonse({ direction: 'wolse-to-jeonse', currentWolse: 1_000_000, conversionRate: 0 }).error)
+})
+test('보증금을 월세로 바꿀 때 원 미만을 올려 법정 상한을 넘기지 않는다', () => {
+  const input = { direction: 'jeonse-to-wolse', jeonsDeposit: 100_000_200, wolseDeposit: 0, conversionRate: 5.25 }
+  assert.equal(calcJeonse(input).monthlyRent, 437_500)
+  const above = calcJeonse({ ...input, conversionRate: 6 })
+  assert.equal(above.monthlyRent, 500_001)
+  assert.equal(above.legalMonthlyCap, 437_500)
+  assert.equal(calcJeonse({ direction: 'wolse-to-jeonse', currentWolse: 500_001, conversionRate: 6 }).jeonseDeposit, 100_000_200)
 })
 test('jeonse rejects an increased deposit in a conversion to monthly rent', () => {
   const input = { direction: 'jeonse-to-wolse', jeonsDeposit: 100_000_000, conversionRate: 5 }

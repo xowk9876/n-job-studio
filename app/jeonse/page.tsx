@@ -42,8 +42,11 @@ export default function JeonsePage() {
       {!r.error && <div className="result-card">
         {isToWolse ? (
           <>
-            <p className="result-label">전환 후 월세</p>
+            <p className="result-label">{conversionRate > DEFAULT_CONVERSION_RATE ? '입력한 전환율로 계산한 월세' : '전환 후 월세'}</p>
             <p className="result-value">{won(r.monthlyRent ?? 0)}</p>
+            {conversionRate > DEFAULT_CONVERSION_RATE && r.legalMonthlyCap !== undefined && (
+              <p className="text-[12px] mt-2">기존 보증금을 월세로 전환할 때의 법정 상한은 월 {won(r.legalMonthlyCap)}입니다. (연 {DEFAULT_CONVERSION_RATE}%)</p>
+            )}
             <p className="text-[12px] opacity-70 mt-2">연간 월세 {manwon(r.annualCost)}</p>
           </>
         ) : (
