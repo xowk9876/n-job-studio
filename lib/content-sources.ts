@@ -41,6 +41,10 @@ export const officialSources: Record<string, readonly OfficialSource[]> = {
     { label: '국세청 · 연금소득 원천징수', href: 'https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=7888&mi=2312' },
   ],
   '/savings': [isa, pensionTax, depositProtection],
+  '/stock': [
+    { label: '키움증권 · 실시간 잔고의 평가손익과 수익률', href: 'https://download.kiwoom.com/hero4_help_new/0345.htm' },
+    { label: 'FINRA · 투자 성과와 수익률 계산', href: 'https://www.finra.org/investors/investing/investing-basics/evaluating-performance' },
+  ],
   '/jeonse': [
     { label: '국가법령정보센터 · 주택임대차보호법', href: 'https://www.law.go.kr/LSW/lsInfoP.do?lsId=001248' },
     { label: 'HUG · 전세보증금반환보증 상품·신청 조건', href: 'https://www.khug.or.kr/hug/web/ig/dr/igdr000001.jsp?tabMenu=Y' },

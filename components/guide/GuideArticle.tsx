@@ -13,6 +13,7 @@ type Props = {
   updatedAt: string
   children: ReactNode
   related?: { href: string; label: string }[]
+  sourceNote?: string
 }
 
 export default function GuideArticle({
@@ -24,6 +25,7 @@ export default function GuideArticle({
   updatedAt,
   children,
   related = [],
+  sourceNote,
 }: Props) {
   const calculatorPath = guideItems.find(guide => guide.slug === slug)?.calculatorPath
   // 엔티티 통합: layout.tsx의 #organization 노드를 재사용해 시그널 분산 방지 (Entity-based ranking)
@@ -105,7 +107,7 @@ export default function GuideArticle({
 
       {calculatorPath && (
         <div className="mt-10">
-          <OfficialSourcesSection sources={officialSources[calculatorPath]} />
+          <OfficialSourcesSection sources={officialSources[calculatorPath]} note={sourceNote} />
         </div>
       )}
 

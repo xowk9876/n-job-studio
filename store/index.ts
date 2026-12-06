@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { inRange, MAX_RATE, mergeStoredInputs, migrateSalaryInputs } from '@/lib/input-validation'
+import { emptyStockDraft, restoreStockDraft, type StockDraft } from '@/lib/stock'
 
 function calculatorStorage<T>() {
   return createJSONStorage<T>(() => {
@@ -23,6 +24,25 @@ function calculatorStorage<T>() {
     }
   })
 }
+
+type StockStore = { draft: StockDraft; update: (patch: Partial<StockDraft>) => void }
+
+export const useStockStore = create<StockStore>()(
+  persist(
+    (set) => ({
+      draft: { ...emptyStockDraft },
+      update: (patch) => set((state) => ({ draft: { ...state.draft, ...patch } })),
+    }),
+    {
+      name: 'mf-stock', storage: calculatorStorage(), skipHydration: true,
+      partialize: (state) => ({ draft: state.draft }),
+      merge: (saved, current) => ({
+        ...current,
+        draft: restoreStockDraft(saved && typeof saved === 'object' && 'draft' in saved ? saved.draft : undefined),
+      }),
+    },
+  ),
+)
 
 // ─── 연봉 계산기 ───────────────────────────────────────────────────────────
 interface SalaryStore {

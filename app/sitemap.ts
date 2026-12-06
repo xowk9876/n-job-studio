@@ -1,14 +1,15 @@
 import type { MetadataRoute } from 'next'
-import { CONTENT_UPDATED_AT, SEO_UPDATED_AT, COPY_UPDATED_AT, calculatorUpdatedAt, SITE_URL, guideItems } from '@/lib/seo'
+import { CONTENT_UPDATED_AT, SEO_UPDATED_AT, calculatorUpdatedAt, SITE_URL, guideItems } from '@/lib/seo'
 
 // 변경빈도(changeFrequency)는 봇 크롤링 우선순위 힌트 — 실제 갱신 주기에 정직하게 매핑
 const routes: { path: string; priority: number; freq: MetadataRoute.Sitemap[number]['changeFrequency']; modified?: string }[] = [
-  { path: '/',          priority: 1.0,  freq: 'weekly',  modified: '2026-11-30' },
+  { path: '/',          priority: 1.0,  freq: 'weekly',  modified: '2026-12-06' },
   // 계산기 — 데이터·UX 개선 시 빈번 갱신 → weekly
   { path: '/salary',    priority: 0.95, freq: 'weekly',  modified: SEO_UPDATED_AT },
   { path: '/mortgage',  priority: 0.95, freq: 'weekly',  modified: SEO_UPDATED_AT },
   { path: '/severance', priority: 0.9,  freq: 'weekly',  modified: SEO_UPDATED_AT },
   { path: '/savings',   priority: 0.9,  freq: 'weekly',  modified: SEO_UPDATED_AT },
+  { path: '/stock',     priority: 0.9,  freq: 'weekly' },
   { path: '/jeonse',    priority: 0.9,  freq: 'weekly',  modified: SEO_UPDATED_AT },
   { path: '/lotto',     priority: 0.85, freq: 'daily',   modified: SEO_UPDATED_AT },
   // 가이드 인덱스 — 새 가이드 추가 시 갱신 → weekly
@@ -21,9 +22,9 @@ const routes: { path: string; priority: number; freq: MetadataRoute.Sitemap[numb
     modified: guide.updatedAt,
   })),
   // 정보 페이지 — 약관·정책 변경 시만 갱신, lastmod 명시
-  { path: '/about',           priority: 0.6, freq: 'yearly', modified: COPY_UPDATED_AT },
+  { path: '/about',           priority: 0.6, freq: 'yearly', modified: '2026-12-06' },
   { path: '/contact',         priority: 0.6, freq: 'yearly', modified: CONTENT_UPDATED_AT },
-  { path: '/privacy-policy',  priority: 0.4, freq: 'yearly', modified: CONTENT_UPDATED_AT },
+  { path: '/privacy-policy',  priority: 0.4, freq: 'yearly', modified: '2026-12-06' },
   { path: '/terms',           priority: 0.4, freq: 'yearly', modified: CONTENT_UPDATED_AT },
 ]
 

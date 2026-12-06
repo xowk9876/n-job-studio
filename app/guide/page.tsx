@@ -5,7 +5,7 @@ import { buildGoogleAlternates } from '@/lib/seo-platform'
 
 const pageTitle = '재테크 실전 가이드'
 const description =
-  '연봉·대출·퇴직금·ISA·전세·로또의 계산 기준과 적용 조건을 설명하는 가이드 6편. 공식 출처와 확인 기준일을 함께 제공합니다.'
+  `연봉·대출·퇴직금·ISA·주식·전세·로또를 다루는 가이드 ${guideItems.length}편. 계산 예시, 공식 출처와 확인 기준일을 함께 제공합니다.`
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
   openGraph: {
     title: '재테크 실전 가이드 · 계산 기준과 적용 조건',
-    description: '연봉·대출·퇴직금·ISA·전월세·로또까지 공식 기준으로 정리한 머니핏 가이드 모음.',
+    description,
     url: `${SITE_URL}/guide`,
     siteName: SITE_NAME,
     locale: 'ko_KR',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: '재테크 실전 가이드 · 계산 기준과 적용 조건',
-    description: '공식 법령·고시 기반 재테크 가이드 모음.',
+    description,
     images: [{ url: DEFAULT_OG_IMAGE, alt: '머니핏 재테크 실전 가이드' }],
   },
 }
@@ -38,7 +38,7 @@ function GuideIndexStructuredData() {
         '@type': 'CollectionPage',
         '@id': `${SITE_URL}/guide#collection`,
         name: '재테크 실전 가이드',
-        description: '연봉·대출·퇴직·ISA·전세·로또의 계산 기준과 적용 조건 안내',
+        description,
         url: `${SITE_URL}/guide`,
         inLanguage: 'ko-KR',
         mainEntity: { '@id': `${SITE_URL}/guide#list` },

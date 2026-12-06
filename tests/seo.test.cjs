@@ -27,7 +27,11 @@ test('RSS의 계산기·가이드 수정일이 사이트맵과 일치한다', as
   assert.match(response.headers.get('Content-Type'), /application\/rss\+xml/)
   const xml = await response.text()
   const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(match => match[1])
-  assert.equal(items.length, 12)
+  const expectedUrls = [
+    ...guideItems.map(item => SITE_URL + '/guide/' + item.slug),
+    ...require('../lib/seo').calculatorFeedItems.map(item => SITE_URL + item.path),
+  ]
+  assert.deepEqual(items.map(item => item.match(/<link>([^<]+)<\/link>/)[1]).sort(), expectedUrls.sort())
   const dates = []
   for (const item of items) {
     const url = item.match(/<link>([^<]+)<\/link>/)[1]
@@ -131,9 +135,11 @@ test('변경한 계산기의 날짜만 사이트맵과 구조화 데이터에 �
     assert.equal(buildWebApplicationJsonLd({ path, name: path, description: path }).dateModified, '2026-11-27')
   }
   assert.equal(sitemap().find(item => item.url === SITE_URL + '/lotto').lastModified, '2026-12-01')
-  assert.equal(sitemap().find(item => item.url === SITE_URL + '/guide').lastModified, '2026-11-24')
+  for (const path of ['/stock', '/guide', '/guide/stock-profit-guide', '/privacy-policy']) {
+    assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2026-12-06')
+  }
   assert.equal(sitemap().find(item => item.url === SITE_URL + '/guide/lotto-tax-guide').lastModified, '2026-11-24')
   assert.equal(sitemap().find(item => item.url === SITE_URL + '/guide/dsr-stress-test-2026').lastModified, COPY_UPDATED_AT)
   assert.equal(sitemap().find(item => item.url === SITE_URL + '/guide/2026-salary-tax-guide').lastModified, SALARY_GUIDE_UPDATED_AT)
-  assert.equal(sitemap().find(item => item.url === SITE_URL + '/privacy-policy').lastModified, CONTENT_UPDATED_AT)
+  assert.equal(sitemap().find(item => item.url === SITE_URL + '/contact').lastModified, CONTENT_UPDATED_AT)
 })
