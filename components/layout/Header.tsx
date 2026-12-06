@@ -8,9 +8,9 @@ const nav = [
   { href: '/severance', label: '퇴직금' },
   { href: '/mortgage', label: '대출' },
   { href: '/savings', label: '적금' },
-  { href: '/stock', label: '주식' },
   { href: '/jeonse', label: '전월세' },
   { href: '/lotto', label: '로또' },
+  { href: '/stock', label: '주식' },
 ] as const
 
 function isNavActive(pathname: string, href: string) {

@@ -70,13 +70,6 @@ const calculators = [
     Icon: PiggyBank,
   },
   {
-    href: '/stock',
-    label: '주식 손익 계산기',
-    desc: '내 종목의 수익률과 원화 손익 확인',
-    color: guideTagColors.투자,
-    Icon: TrendingUp,
-  },
-  {
     href: '/jeonse',
     label: '전월세 전환 계산기',
     desc: '보증금을 바꿨을 때의 월세 차이 확인',
@@ -89,6 +82,13 @@ const calculators = [
     desc: '6/45 번호 생성과 회차별 당첨번호 조회',
     color: '#f590c0',
     Icon: Ticket,
+  },
+  {
+    href: '/stock',
+    label: '주식 손익 계산기',
+    desc: '내 종목의 수익률과 원화 손익 확인',
+    color: guideTagColors.투자,
+    Icon: TrendingUp,
   },
 ]
 
@@ -238,7 +238,7 @@ export default function HomePage() {
             <Link
               key={c.href}
               href={c.href}
-              className={`home-calc-card card card-hover group mf-rise mf-rise-d${Math.min(4, Math.floor(i / 2) + 1)}`}
+              className={`home-calc-card card card-hover group mf-rise mf-rise-d${Math.min(4, Math.floor(i / 2) + 1)}${c.href === '/lotto' ? ' sm:col-start-1' : ''}`}
               style={{
                 borderTop: `2px solid ${c.color}`,
                 boxShadow: `0 0 0 1px ${c.color}40`,

@@ -22,6 +22,7 @@ function StockNumberField({ field, value, onChange, error }: {
 }) {
   const { label, unit, places, placeholder } = stockFields[field]
   const id = 'stock-' + field
+  const hint = field === 'principal' ? '현재 보유한 주식을 살 때 쓴 총금액입니다.' : undefined
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">{label} ({unit})</label>
@@ -32,8 +33,9 @@ function StockNumberField({ field, value, onChange, error }: {
         onBlur={() => {
           if (value.trim() && !error) onChange(numberFormat.format(Number(value.replace(/,/g, ''))))
         }}
-        aria-invalid={Boolean(error)} aria-describedby={error ? id + '-error' : undefined}
+        aria-invalid={Boolean(error)} aria-describedby={[hint && id + '-hint', error && id + '-error'].filter(Boolean).join(' ') || undefined}
       />
+      {hint && <p id={id + '-hint'} className="mt-1 text-xs text-[color:var(--sub)]">{hint}</p>}
       {error && <p id={id + '-error'} className="mt-1 text-xs text-[color:var(--danger)]">{error}</p>}
     </div>
   )
@@ -99,7 +101,7 @@ export default function StockPage() {
           </>}
         </div>
         <p className="text-xs leading-relaxed text-[color:var(--sub)]">{byPrice
-          ? '두 가격은 1주 기준입니다. 현재가는 증권 앱에서 확인해 입력하세요.'
+          ? '소수점 주식도 매수가는 증권 앱의 ‘내 주식 평균’ 또는 ‘평균단가’를 입력하세요.'
           : '평균 매수가를 기준으로 비교하고 싶은 등락률을 입력하세요.'}</p>
       </section>
 
