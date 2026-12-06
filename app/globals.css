@@ -703,6 +703,10 @@ input[type="range"]::-moz-range-thumb {
     white-space: nowrap;
   }
 }
+@media (max-width: 359px) {
+  .site-header__nav { gap: 0; padding-inline: 2px; }
+  .site-header__nav-link { padding-inline: 2px; }
+}
 .site-header__nav-link.is-active {
   color: var(--brand);
   background: var(--brand-soft);

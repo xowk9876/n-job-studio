@@ -17,8 +17,8 @@ export const emptyStockDraft: StockDraft = {
 
 export const stockFields = {
   principal: { label: '투자원금', unit: '원', placeholder: '1,000,000', places: 0, min: 1, max: MAX_MONEY },
-  buy: { label: '평균 매수가', unit: '원', placeholder: '50,000', places: 2, min: 0.01, max: MAX_MONEY },
-  current: { label: '현재가', unit: '원', placeholder: '55,000', places: 2, min: 0, max: MAX_MONEY },
+  buy: { label: '1주 평균 매수가', unit: '원', placeholder: '50,000', places: 2, min: 0.01, max: MAX_MONEY },
+  current: { label: '1주 현재가', unit: '원', placeholder: '55,000', places: 2, min: 0, max: MAX_MONEY },
   rate: { label: '등락률', unit: '%', placeholder: '10', places: 4, min: 0, max: 1_000_000 },
 } as const
 export type StockField = keyof typeof stockFields
