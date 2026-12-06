@@ -185,7 +185,7 @@ export default function MortgagePage() {
               <div className="rounded-lg bg-white/[0.05] px-3 py-2.5 grid grid-cols-2 gap-2 text-[11.5px]">
                 <div><div className="text-white/50 text-[10.5px]">적용 금리 (스트레스 후)</div><div className="font-bold text-white tabular mt-0.5">{dsr.stressedRate.toFixed(2)}%</div></div>
                 <div><div className="text-white/50 text-[10.5px]">월 상환 한도</div><div className="font-bold text-[color:var(--brand)] tabular mt-0.5">{won(dsr.maxMonthlyPmt)}</div></div>
-                <div><div className="text-white/50 text-[10.5px]">신규 원금 한도 (가정)</div><div className="font-bold text-emerald-300 tabular mt-0.5">{manwon(dsr.maxPrincipal)}원</div></div>
+                <div><div className="text-white/50 text-[10.5px]">신규 원금 한도 (가정)</div><div className="font-bold text-emerald-300 tabular mt-0.5">{won(dsr.maxPrincipal)}</div></div>
                 <div><div className="text-white/50 text-[10.5px]">기존부채 DSR 점유</div><div className="font-bold text-white/80 tabular mt-0.5">{dsr.utilization.toFixed(1)}%</div></div>
               </div>
             )}
@@ -197,7 +197,7 @@ export default function MortgagePage() {
       <div className="mt-2 flex flex-col gap-8">
         <MortgageExamples />
         <FAQSection pagePath={CALC_PATH} items={[
-          { q: '원리금균등과 원금균등의 차이는?', a: '원리금균등은 원금과 이자를 합친 월 납입액이 일정합니다. 원금균등은 매달 같은 원금과 남은 잔액의 이자를 내므로 초기 부담이 크고 이후 줄어듭니다. 같은 금리·기간이면 원금균등의 총이자가 더 적습니다.' },
+          { q: '원리금균등과 원금균등의 차이는?', a: '원리금균등은 원금과 이자를 합친 월 납입액이 거의 같습니다. 원 단위 반올림으로 월별 납입액에 작은 차이가 생길 수 있습니다. 원금균등은 매달 같은 원금과 남은 잔액의 이자를 내므로 초기 부담이 크고 이후 줄어듭니다. 같은 금리·기간이면 원금균등의 총이자가 더 적습니다.' },
           { q: 'DSR 결과가 은행 승인 한도인가요?', a: '아닙니다. 입력 소득·기존 월 상환액·금리·만기로 원리금균등 한도를 역산한 참고값입니다. 은행의 인정 소득, 대출별 DSR 산식, LTV, 지역별 총액 제한과 상품 조건에 따라 승인 한도가 달라집니다.' },
           { q: '스트레스 가산금리를 실제로 더 내나요?', a: '아닙니다. 금리 상승에 대비한 심사 가정입니다. 실제 월 납입액은 약정금리로 계산하며, 고정·혼합·주기형은 스트레스 적용비율이 다를 수 있습니다.' },
           { q: '중도상환이나 대환 비용도 포함되나요?', a: '포함되지 않습니다. 중도상환수수료, 인지세 등 부대비용과 새 상품의 우대조건을 별도로 확인하세요. 수수료는 계약·상환 시점과 금융기관에 따라 다릅니다.' },

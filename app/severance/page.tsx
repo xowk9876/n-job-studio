@@ -29,7 +29,7 @@ function fromISO(s: string): Date | null {
 function won(n: number) { return n.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '원' }
 
 export default function SeverancePage() {
-  const { avgMonthly3, annualBonus, startDate, endDate, regularHourlyWage, set } = useSeveranceStore()
+  const { avgMonthly3, annualBonus, annualLeavePay, startDate, endDate, regularHourlyWage, set } = useSeveranceStore()
   const hydrated = usePersistRehydrate(useSeveranceStore)
   useEffect(() => {
     if (hydrated && !useSeveranceStore.getState().endDate) {
@@ -38,8 +38,8 @@ export default function SeverancePage() {
   }, [hydrated, set])
 
   const r = useMemo(() =>
-    calcSeverance({ avgMonthly3, annualBonus, startDate, endDate, regularHourlyWage }),
-    [avgMonthly3, annualBonus, startDate, endDate, regularHourlyWage]
+    calcSeverance({ avgMonthly3, annualBonus, annualLeavePay, startDate, endDate, regularHourlyWage }),
+    [avgMonthly3, annualBonus, annualLeavePay, startDate, endDate, regularHourlyWage]
   )
 
   return (
@@ -76,11 +76,11 @@ export default function SeverancePage() {
         </div>
       )}
 
-      <p className="text-xs text-[color:var(--sub)]">4주 평균 주 15시간 이상 근로한 경우의 예상액입니다. 휴직 등 산정 제외 기간과 연차수당은 별도로 확인하세요.</p>
+      <p className="text-xs text-[color:var(--sub)]">4주 평균 주 15시간 이상 근로한 경우의 예상액입니다. 휴직 등 평균임금 산정에서 빼야 할 기간이 있다면 회사 산정표를 확인하세요.</p>
       {/* 입력 */}
       <div className="glass-card flex flex-col gap-4">
         <div>
-          <label htmlFor="severance-avg-monthly3" className="block text-[12.5px] font-semibold text-white/80 mb-1.5">최근 3개월 평균 월급 <span className="text-[10.5px] font-normal text-white/40">(세전, 상여 제외)</span></label>
+          <label htmlFor="severance-avg-monthly3" className="block text-[12.5px] font-semibold text-white/80 mb-1.5">최근 3개월 평균 월급 <span className="text-[10.5px] font-normal text-white/40">(세전, 아래에 입력할 상여·연차수당 제외)</span></label>
           <NumericInput id="severance-avg-monthly3" ariaLabel="최근 3개월 평균 월 급여 (만원)" className="glass-input w-full rounded-xl px-4 py-3 text-[17px] font-bold pr-14" value={avgMonthly3} unit="만원" onChange={(n) => set({ avgMonthly3: n })} />
           <p className="text-[11.5px] text-white/40 mt-1">= {won(avgMonthly3)}</p>
         </div>
@@ -88,6 +88,12 @@ export default function SeverancePage() {
         <div>
           <label htmlFor="severance-annual-bonus" className="block text-[12.5px] font-semibold text-white/80 mb-1.5">최근 1년 상여금 합계 <span className="text-[10.5px] font-normal text-white/40">(없으면 0)</span></label>
           <NumericInput id="severance-annual-bonus" ariaLabel="연간 상여금 (만원)" className="glass-input w-full rounded-xl px-4 py-3 font-bold pr-14" value={annualBonus} unit="만원" onChange={(n) => set({ annualBonus: n })} />
+        </div>
+
+        <div>
+          <label htmlFor="severance-annual-leave" className="block text-[12.5px] font-semibold text-white/80 mb-1.5">최근 1년 미사용 연차수당 <span className="text-[10.5px] font-normal text-white/40">(선택)</span></label>
+          <NumericInput id="severance-annual-leave" ariaLabel="최근 1년 산입 대상 연차수당 (만원)" className="glass-input w-full rounded-xl px-4 py-3 font-bold pr-14" value={annualLeavePay} unit="만원" onChange={(n) => set({ annualLeavePay: n })} />
+          <p className="text-[11.5px] text-white/40 mt-1">퇴직 전에 지급 사유가 생긴 연차수당을 입력하세요. 퇴직하면서 새로 생긴 수당은 제외합니다.</p>
         </div>
 
         <div>
@@ -116,7 +122,7 @@ export default function SeverancePage() {
         </div>
         <ul className="list-disc list-inside space-y-1 text-white/50 text-[11.5px]">
           <li>1일 평균임금 = 최근 3개월 총 임금 ÷ 실제 일수(89~92일)</li>
-          <li>연간 상여금의 3개월분(÷4)을 합산합니다</li>
+          <li>연간 상여금과 산입 대상 연차수당의 3개월분(÷4)을 합산합니다</li>
           <li>계속근로 1년 미만은 법정 퇴직금 지급 대상에서 제외됩니다</li>
           <li>고용노동부 계산기와 비교할 때는 마지막 근무일 다음 날을 퇴직일로 입력하세요.</li>
           <li>퇴직소득세는 국세청 홈택스에서 확인</li>
@@ -130,7 +136,7 @@ export default function SeverancePage() {
         ]} />
         <FAQSection pagePath={CALC_PATH} items={[
           { q: '퇴직금 지급 대상은 누구인가요?', a: '계속근로 1년 이상이고 4주 평균 1주 소정근로시간이 15시간 이상인 근로자가 대상입니다. 계약 명칭이나 사업장 규모만으로 판단하지 않으며, 계약이 반복된 경우 실제 계속근로 여부를 확인해야 합니다.' },
-          { q: '평균임금에 무엇을 포함하나요?', a: '퇴직일 이전 3개월의 임금총액을 해당 기간 일수로 나눕니다. 임금에 해당하는 상여금과 산입 대상 연차수당은 별도 기준을 적용하며, 퇴직으로 비로소 발생한 미사용 연차수당은 구분해야 합니다. 이 계산기는 월 급여와 연간 상여금만 자동 반영합니다.' },
+          { q: '평균임금에 무엇을 포함하나요?', a: '퇴직일 이전 3개월의 임금총액을 해당 기간 일수로 나눕니다. 임금에 해당하는 상여금과 산입 대상 연차수당은 별도 기준을 적용하며, 퇴직으로 비로소 발생한 미사용 연차수당은 구분해야 합니다. 계산기는 입력한 연간 상여금과 산입 대상 연차수당의 3/12을 반영합니다.' },
           { q: '입력 날짜는 퇴직일인가요?', a: '입사일과 마지막 근무일을 입력하세요. 계산기는 마지막 근무일의 다음 날을 법적 퇴직일로 보아 기간을 산정합니다. 휴직 등 산정 제외 기간은 자동 반영하지 않습니다.' },
           { q: '통상시급은 언제 입력하나요?', a: '평균임금이 통상임금보다 낮으면 통상임금 기준을 확인해야 합니다. 입력하면 시급 × 8시간을 1일 통상임금으로 비교하므로 1일 소정근로 8시간이 아닌 경우 별도 계산이 필요합니다.' },
           { q: '퇴직소득세와 IRP는 어떻게 처리하나요?', a: '표시 금액은 세전이며 퇴직소득세를 차감하지 않습니다. 퇴직급여는 원칙적으로 IRP로 이전하되 법정 예외가 있습니다. 실제 세후액과 연금·일시금 수령에 따른 과세는 회사와 국세청 안내로 확인하세요.' },

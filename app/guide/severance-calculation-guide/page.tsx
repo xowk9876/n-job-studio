@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
 import GuideArticle from '@/components/guide/GuideArticle'
-import { buildGuideMetadata, CONTENT_UPDATED_AT } from '@/lib/seo'
+import { buildGuideMetadata, SEVERANCE_GUIDE_UPDATED_AT } from '@/lib/seo'
 
 const slug = 'severance-calculation-guide'
 const title = '퇴직금 계산 공식과 실전 예시'
 const description =
   '퇴직금 지급 요건, 평균임금·통상임금 비교, 상여금·연차수당 반영 범위와 세전 계산 예시를 정리합니다.'
-const updatedAt = CONTENT_UPDATED_AT
+const updatedAt = SEVERANCE_GUIDE_UPDATED_AT
 
 export const metadata: Metadata = buildGuideMetadata({ slug, title, description, updatedAt, section: '퇴직' })
 
@@ -73,7 +73,7 @@ export default function Page() {
           <li>퇴직 전 이미 지급 사유가 발생한 산입 대상 연차수당: 연 60만원 × 3/12 = 15만원</li>
         </ul>
         <p>산입 임금은 1,285만원, 1일 평균임금은 12,850,000 ÷ 92 ≈ 139,674원입니다. 중간값을 반올림하지 않고 계산한 세전 퇴직금은 <strong>약 {Math.round(12_850_000 / 92 * 30 * 1917 / 365).toLocaleString('ko-KR')}원</strong>입니다.</p>
-        <p>퇴직으로 비로소 발생한 미사용 연차수당은 위 연차수당과 다릅니다. <a href="/severance">퇴직금 계산기</a>에는 월 급여·연간 상여금을 입력할 수 있으며, 연차수당과 휴직 기간은 자동 반영하지 않습니다.</p>
+        <p>퇴직으로 비로소 발생한 미사용 연차수당은 위 연차수당과 다릅니다. <a href="/severance">퇴직금 계산기</a>에는 월 급여·연간 상여금·산입 대상 연차수당을 각각 입력하세요. 휴직 등 산정 제외 기간이 있다면 회사 산정표를 함께 확인하세요.</p>
       </section>
 
       <section>

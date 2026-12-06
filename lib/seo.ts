@@ -6,14 +6,15 @@ export const CONTENT_UPDATED_AT = '2026-10-31' as const
 export const SEO_UPDATED_AT = '2026-11-06' as const
 export const COPY_UPDATED_AT = '2026-11-13' as const
 export const calculatorUpdatedAt: Record<string, string> = {
-  '/salary': '2026-11-27',
-  '/mortgage': '2026-11-27',
-  '/severance': '2026-11-27',
-  '/savings': '2026-11-27',
+  '/salary': '2026-12-06',
+  '/mortgage': '2026-12-06',
+  '/severance': '2026-12-06',
+  '/savings': '2026-12-06',
   '/stock': '2026-12-06',
-  '/jeonse': '2026-11-27',
-  '/lotto': '2026-12-01',
+  '/jeonse': '2026-12-06',
+  '/lotto': '2026-12-06',
 }
+export const SEVERANCE_GUIDE_UPDATED_AT = '2026-12-06' as const
 export const SALARY_GUIDE_UPDATED_AT = '2026-11-06' as const
 export const LOTTO_GUIDE_UPDATED_AT = '2026-11-24' as const
 
@@ -63,7 +64,7 @@ export const guideItems = [
     description: '퇴직금 지급 요건, 평균임금·통상임금 비교, 상여금·연차수당 반영 범위와 세전 계산 예시를 정리합니다.',
     tag: '퇴직',
     calculatorPath: '/severance',
-    updatedAt: CONTENT_UPDATED_AT,
+    updatedAt: SEVERANCE_GUIDE_UPDATED_AT,
   },
   {
     slug: 'isa-vs-regular-savings',

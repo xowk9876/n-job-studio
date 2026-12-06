@@ -32,12 +32,12 @@ export interface MortgageResult {
 
 export function calcMortgage(input: MortgageInput): MortgageResult {
   const { principal, annualRate, years, type } = input
-  const monthlyRate = annualRate / 100 / 12
+  const monthlyRate = annualRate / 1200
   const totalMonths = years * 12
   const schedule: MonthlySchedule[] = []
 
   // 입력 가드: 대출금·기간이 0 이하이면 빈 결과 반환 (NaN/Infinity 방지)
-  if (!inRange(principal) || !inRange(annualRate, 0, MAX_RATE) || !inRange(years, 1, 50) || !Number.isInteger(years) || !['equal-payment', 'equal-principal', 'bullet'].includes(type)) {
+  if (!inRange(principal) || !Number.isInteger(principal) || !inRange(annualRate, 0, MAX_RATE) || !inRange(years, 1, 50) || !Number.isInteger(years) || !['equal-payment', 'equal-principal', 'bullet'].includes(type)) {
     return { error: '금액·금리(0~100%)·기간(1~50년)을 확인해주세요.', monthlyPayment: 0, totalPayment: 0, totalInterest: 0, interestRatio: 0, schedule }
   }
   if (principal === 0) {
@@ -46,7 +46,7 @@ export function calcMortgage(input: MortgageInput): MortgageResult {
 
   if (type === 'bullet') {
     // 만기일시상환
-    const monthlyInterest = Math.round(principal * monthlyRate)
+    const monthlyInterest = Math.round(principal * annualRate / 1200)
     let totalInterest = 0
     for (let m = 1; m <= totalMonths; m++) {
       const interest = monthlyInterest
@@ -69,51 +69,23 @@ export function calcMortgage(input: MortgageInput): MortgageResult {
     }
   }
 
-  if (type === 'equal-payment') {
-    // 원리금균등상환
-    let monthlyPayment: number
-    if (monthlyRate === 0) {
-      monthlyPayment = Math.round(principal / totalMonths)
-    } else {
-      monthlyPayment = Math.round(principal / annuityFactor(monthlyRate, totalMonths))
-    }
-    let remaining = principal
-    let totalInterest = 0
-    for (let m = 1; m <= totalMonths; m++) {
-      const interest = Math.round(remaining * monthlyRate)
-      const principalPmt = m === totalMonths ? remaining : Math.min(remaining, Math.max(0, monthlyPayment - interest))
-      const payment = principalPmt + interest
-      remaining -= principalPmt
-      totalInterest += interest
-      schedule.push({ month: m, payment, principal: principalPmt, interest, remaining })
-    }
-    const totalPayment = schedule.reduce((s, r) => s + r.payment, 0)
-    return {
-      monthlyPayment,
-      totalPayment,
-      totalInterest,
-      interestRatio: (totalInterest / principal) * 100,
-      schedule,
-    }
-  }
-
-  // 원금균등상환
-  const monthlyPrincipal = Math.round(principal / totalMonths)
+  // 월별로 반올림한 납입액을 이월하면 만기에 오차가 쌓인다. 약정상 잔액을
+  // 먼저 원 단위로 정하고, 두 달 잔액의 차이를 해당 월 원금 상환액으로 쓴다.
+  const balanceRate = type === 'equal-payment' ? monthlyRate : 0
+  const fullFactor = annuityFactor(balanceRate, totalMonths)
   let remaining = principal
   let totalInterest = 0
-  for (let m = 1; m <= totalMonths; m++) {
-    const interest = Math.round(remaining * monthlyRate)
-    const principalPmt = m === totalMonths ? remaining : Math.min(remaining, monthlyPrincipal)
-    const payment = principalPmt + interest
-    remaining -= principalPmt
+  for (let month = 1; month <= totalMonths; month++) {
+    const interest = Math.round(remaining * annualRate / 1200)
+    const nextBalance = Math.round(principal * annuityFactor(balanceRate, totalMonths - month) / fullFactor)
+    const principalPaid = remaining - nextBalance
+    schedule.push({ month, payment: principalPaid + interest, principal: principalPaid, interest, remaining: nextBalance })
     totalInterest += interest
-    schedule.push({ month: m, payment, principal: principalPmt, interest, remaining })
+    remaining = nextBalance
   }
-  const firstPayment = schedule[0]?.payment ?? 0
-  const totalPayment = schedule.reduce((s, r) => s + r.payment, 0)
   return {
-    monthlyPayment: firstPayment,
-    totalPayment,
+    monthlyPayment: schedule[0].payment,
+    totalPayment: principal + totalInterest,
     totalInterest,
     interestRatio: (totalInterest / principal) * 100,
     schedule,
@@ -185,12 +157,12 @@ export function calcDsrLimit(input: DsrInput): DsrResult {
   }
 
   const monthlyIncome = annualIncome / 12
-  const monthlyCap = monthlyIncome * (dsrCap / 100)
+  const monthlyCap = annualIncome * dsrCap / 1200
   const maxMonthlyPmt = Math.max(0, Math.floor(monthlyCap - existingDebtMonthlyPmt))
 
   // 스트레스 가산금리 적용한 원리금균등 역산
   const stressedRate = annualRate + stressBps
-  const monthlyRate = stressedRate / 100 / 12
+  const monthlyRate = stressedRate / 1200
   const n = years * 12
 
   let maxPrincipal = 0

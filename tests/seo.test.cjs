@@ -109,8 +109,8 @@ test('주담대 비교표는 첫 HTML에 같은 조건의 세 상환 방식을 �
   const rows = [...html.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].slice(1).map(match => match[1].replace(/<[^>]*>/g, ' ').trim())
   assert.equal(rows.length, 3)
   assert.match(html, /단위: 원/)
-  assert.match(rows[0], /원리금균등\s+1,432,246\s+215,608,483/)
-  assert.match(rows[1], /원금균등\s+1,833,333\s+180,500,071/)
+  assert.match(rows[0], /원리금균등\s+1,432,246\s+215,608,527/)
+  assert.match(rows[1], /원금균등\s+1,833,333\s+180,500,000/)
   assert.match(rows[2], /만기일시\s+1,000,000\s+360,000,000/)
   assert.match(html, /마지막 달에는 원금 3억원도 함께 갚습니다/)
 })
@@ -131,11 +131,11 @@ test('변경한 계산기의 날짜만 사이트맵과 구조화 데이터에 �
   const { default: sitemap } = require('../app/sitemap')
   const { buildWebApplicationJsonLd, CONTENT_UPDATED_AT, COPY_UPDATED_AT, SALARY_GUIDE_UPDATED_AT } = require('../lib/seo')
   for (const path of ['/jeonse', '/salary', '/savings', '/severance', '/mortgage']) {
-    assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2026-11-27')
-    assert.equal(buildWebApplicationJsonLd({ path, name: path, description: path }).dateModified, '2026-11-27')
+    assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2026-12-06')
+    assert.equal(buildWebApplicationJsonLd({ path, name: path, description: path }).dateModified, '2026-12-06')
   }
-  assert.equal(sitemap().find(item => item.url === SITE_URL + '/lotto').lastModified, '2026-12-01')
-  for (const path of ['/stock', '/guide', '/guide/stock-profit-guide', '/privacy-policy']) {
+  assert.equal(sitemap().find(item => item.url === SITE_URL + '/lotto').lastModified, '2026-12-06')
+  for (const path of ['/stock', '/guide', '/guide/stock-profit-guide', '/guide/severance-calculation-guide', '/privacy-policy']) {
     assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2026-12-06')
   }
   assert.equal(sitemap().find(item => item.url === SITE_URL + '/guide/lotto-tax-guide').lastModified, '2026-11-24')

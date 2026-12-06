@@ -9,6 +9,7 @@ import { inRange, parseCalendarDate } from './input-validation'
 export interface SeveranceInput {
   avgMonthly3: number     // 최근 3개월 평균 월 급여 (원)
   annualBonus: number     // 직전 1년 연간 상여금 (원, 0이면 미포함)
+  annualLeavePay?: number  // 직전 1년 산입 대상 미사용 연차수당 (원)
   startDate: string       // 입사일 (YYYY-MM-DD)
   endDate: string         // 퇴직일 (YYYY-MM-DD)
   regularHourlyWage?: number  // 통상시급 (원, 선택 — 입력 시 통상임금 1일분과 비교)
@@ -40,7 +41,7 @@ function averageWagePeriodStart(retirement: Date): Date {
 }
 
 export function calcSeverance(input: SeveranceInput): SeveranceResult {
-  const { avgMonthly3, annualBonus, startDate, endDate, regularHourlyWage = 0 } = input
+  const { avgMonthly3, annualBonus, annualLeavePay = 0, startDate, endDate, regularHourlyWage = 0 } = input
 
   const start = parseCalendarDate(startDate)
   const end = parseCalendarDate(endDate)
@@ -48,7 +49,7 @@ export function calcSeverance(input: SeveranceInput): SeveranceResult {
   const endMs = end?.getTime() ?? NaN
 
   // 입력 가드: 빈 문자열·Invalid Date·역순(end < start) 케이스 방어 (NaN 캐스케이드 차단)
-  if (!start || !end || endMs < startMs || ![avgMonthly3, annualBonus, regularHourlyWage].every(v => inRange(v))) {
+  if (!start || !end || endMs < startMs || ![avgMonthly3, annualBonus, annualLeavePay, regularHourlyWage].every(v => inRange(v) && Number.isInteger(v))) {
     return {
       error: '입사일·마지막 근무일과 급여 입력 범위를 확인해주세요.',
       workDays: 0,
@@ -86,8 +87,8 @@ export function calcSeverance(input: SeveranceInput): SeveranceResult {
   }
 
   // ── 평균임금 (근기법 §2①) ──
-  // 최근 3개월 임금총액 ÷ 3개월 실제 일수(89~92일) + 연간 상여금의 3/12
-  const threeMonthWage = avgMonthly3 * 3 + (annualBonus * 3 / 12)
+  // 월급에 중복 산입하지 않은 연간 상여금·대상 연차수당의 3/12을 임금총액에 더한다.
+  const threeMonthWage = avgMonthly3 * 3 + (annualBonus + annualLeavePay) / 4
   const threeMonthStart = averageWagePeriodStart(retirementDate)
   const threeMonthDays = Math.max(
     1,
@@ -105,7 +106,13 @@ export function calcSeverance(input: SeveranceInput): SeveranceResult {
   const dailyWage = basis === 'regular' ? regularDailyWage : averageDailyWage
 
   // 퇴직금 = 1일 평균임금 × 30일 × (재직일수 / 365)
-  const severancePay = Math.round(dailyWage * 30 * (workDays / 365))
+  // 3개월 산입 임금의 4배를 써서 연간 수당의 1/4과 일급의 정밀도를 마지막 원까지 보존한다.
+  const wageNumerator = basis === 'regular' ? regularDailyWage : avgMonthly3 * 12 + annualBonus + annualLeavePay
+  const wageDenominator = basis === 'regular' ? 1 : threeMonthDays * 4
+  const numerator = BigInt(wageNumerator) * BigInt(30 * workDays)
+  const denominator = BigInt(365 * wageDenominator)
+  const severancePay = Number((numerator * BigInt(2) + denominator) / (denominator * BigInt(2)))
+  const overflow = !Number.isSafeInteger(severancePay)
 
   return {
     workDays,
@@ -114,7 +121,8 @@ export function calcSeverance(input: SeveranceInput): SeveranceResult {
     averageDailyWage,
     regularDailyWage,
     basis,
-    severancePay,
+    severancePay: overflow ? 0 : severancePay,
     isEligible: true,
+    ...(overflow && { error: '퇴직금이 원 단위로 표시할 수 있는 범위를 넘습니다. 급여와 재직기간을 확인해주세요.' }),
   }
 }

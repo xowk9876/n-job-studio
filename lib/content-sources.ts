@@ -21,7 +21,8 @@ export const lottoResultSources: readonly OfficialSource[] = [
 
 export const officialSources: Record<string, readonly OfficialSource[]> = {
   '/salary': [
-    { label: '국가법령정보센터 · 2026.2.27 개정 근로소득 간이세액표 (PDF)', href: 'https://www.law.go.kr/LSW/flDownload.do?bylClsCd=110201&flSeq=161861245&gubun=' },
+    { label: '국가법령정보센터 · 2026.2.27 개정 근로소득 간이세액표 (PDF)', href: 'https://www.law.go.kr/LSW/flDownload.do?flSeq=169798151' },
+    { label: '국가법령정보센터 · 소득세법 제86조 (소액 부징수)', href: 'https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1021862055' },
     { label: '국민연금공단 · 보험료율·기준소득월액 상하한', href: 'https://www.nps.or.kr/pnsinfo/ntpsklg/getOHAF0038M0.do?menuId=MN24001113' },
     { label: '보건복지부 · 2026년 건강보험료율', href: 'https://www.mohw.go.kr/board.es?mid=a10503010100&bid=0027&act=view&list_no=1487279&tag=&nPage=1' },
     { label: '4대사회보험 정보연계센터 · 직장가입자 보험료 모의계산', href: 'https://m.4insure.or.kr/pbiz/ntcn/inscSmlCalcMobView.do' },
@@ -35,12 +36,16 @@ export const officialSources: Record<string, readonly OfficialSource[]> = {
     { label: '금융위원회 · 2026년 하반기 스트레스 DSR 행정지도', href: 'https://better.fsc.go.kr/fsc_new/status/adminMap/OpertnDetail.do?muNo=145&postNo=4215&stNo=11' },
   ],
   '/severance': [
-    { label: '고용노동부 · 퇴직금 계산기와 평균임금 산정 예시', href: 'https://1350.moel.go.kr/home/hp/retirementpaycal/retirementpaycal.jsp' },
+    { label: '고용노동부 · 퇴직금 계산기와 평균임금 산정 예시', href: 'https://moel.go.kr/retirementpayCal.do' },
     { label: '고용노동부 · 연차수당의 평균임금 포함 여부', href: 'https://1350.moel.go.kr/rtmview.do?id=1000277905' },
     { label: '고용노동부 · 퇴직금 지급기한', href: 'https://www.moel.go.kr/faq/faqView.do?seqRepeat=118' },
     { label: '국세청 · 연금소득 원천징수', href: 'https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=7888&mi=2312' },
   ],
-  '/savings': [isa, pensionTax, depositProtection],
+  '/savings': [
+    { label: '국가법령정보센터 · 국고금 관리법 제47조 (끝수 계산)', href: 'https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1031067671' },
+    { label: '국가법령정보센터 · 지방세법 제103조의13 (특별징수)', href: 'https://law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1031176375' },
+    isa, pensionTax, depositProtection,
+  ],
   '/stock': [
     { label: '키움증권 · 실시간 잔고의 평가손익과 수익률', href: 'https://download.kiwoom.com/hero4_help_new/0345.htm' },
     { label: 'FINRA · 투자 성과와 수익률 계산', href: 'https://www.finra.org/investors/investing/investing-basics/evaluating-performance' },
