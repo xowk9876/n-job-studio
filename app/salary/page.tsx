@@ -6,7 +6,7 @@ import { useSalaryStore } from '@/store'
 import { usePersistRehydrate } from '@/hooks/usePersistRehydrate'
 import { calcSalary, MIN_HOURLY_WAGE_2026 } from '@/lib/salary'
 import { ChevronDown, AlertTriangle } from 'lucide-react'
-import NumericInput from '@/components/ui/NumericInput'
+import NumericInput, { InputCorrection, useNumericInputErrors } from '@/components/ui/NumericInput'
 import { FAQSection, ExamplesSection, TipsSection, OfficialSourcesSection, RelatedLinks } from '@/components/ui/PageContent'
 import { getCalculatorLinks } from '@/lib/seo'
 import { officialSources } from '@/lib/content-sources'
@@ -17,6 +17,8 @@ const CALC_PATH = '/salary'
 const calcSeo = getCalculatorLinks(CALC_PATH)
 
 export default function SalaryPage() {
+  const inputs = useNumericInputErrors()
+  const invalid = inputs.errors.size > 0
   const s = useSalaryStore()
   usePersistRehydrate(useSalaryStore)
   const [showAllowance, setShowAllowance] = useState(false)
@@ -39,7 +41,7 @@ export default function SalaryPage() {
 
   return (
     <div className="calc-page">
-      {r.error && <p role="alert" className="glass-card text-[color:var(--danger)]">{r.error}</p>}
+      {!invalid && r.error && <p role="alert" className="glass-card text-[color:var(--danger)]">{r.error}</p>}
       {/* 페이지 헤더 */}
       <div>
         <h1 className="font-display text-[22px] md:text-[26px] font-bold tracking-tight text-white">연봉 실수령액 계산기</h1>
@@ -52,7 +54,7 @@ export default function SalaryPage() {
       </div>
 
       {/* 결과 카드 — 항상 최상단 */}
-      <div className="result-card">
+      {invalid ? <InputCorrection /> : !r.error && <div className="result-card">
         <p className="result-label">월 실수령액</p>
         <p className="result-value">{won(r.monthlyNet)}</p>
         <div className="grid grid-cols-2 gap-2 mt-4 text-[11.5px]">
@@ -65,9 +67,9 @@ export default function SalaryPage() {
             <div className="font-semibold tabular mt-0.5">{won(r.annualNet)}</div>
           </div>
         </div>
-      </div>
+      </div>}
 
-      {underMinWage && (
+      {!invalid && underMinWage && (
         <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-amber-500/12 border border-amber-500/25">
           <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
           <p className="text-[12.5px] text-amber-200">통상시급 {won(r.hourlyWage)} — 2026 최저임금 {won(MIN_HOURLY_WAGE_2026)} 미만</p>
@@ -77,17 +79,17 @@ export default function SalaryPage() {
       {/* 입력 카드 */}
       <div className="glass-card">
         <label htmlFor="salary-annual-salary" className="block text-[12.5px] font-semibold text-white/80 mb-1.5">연봉 (세전)</label>
-        <NumericInput id="salary-annual-salary"
+        <NumericInput id="salary-annual-salary" required onErrorChange={inputs.report}
           ariaLabel="연봉 (세전, 만원)"
           className="glass-input w-full rounded-xl px-4 py-3 text-[17px] font-bold pr-14"
           value={s.annualSalary}
           unit="만원"
           onChange={(n) => s.set({ annualSalary: n })}
         />
-        <div className="flex justify-between mt-1.5 text-[11.5px]">
+        {!invalid && <div className="flex justify-between mt-1.5 text-[11.5px]">
           <span className="text-white/40">= {won(s.annualSalary)}</span>
           <span className="text-[color:var(--brand)]">시급 {won(r.hourlyWage)}</span>
-        </div>
+        </div>}
         <div className="grid grid-cols-2 gap-3 mt-4">
           <div>
             <label htmlFor="salary-dependents" className="block text-[12px] font-semibold text-white/75 mb-1.5">부양가족 <span className="text-[10.5px] font-normal text-white/35">(본인포함)</span></label>
@@ -111,7 +113,7 @@ export default function SalaryPage() {
         <button aria-expanded={showAllowance} onClick={() => setShowAllowance(!showAllowance)} className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-white/[0.04] transition-colors">
           <div className="flex items-center gap-2">
             <span className="text-[13px] font-semibold text-white/85">추가 수당</span>
-            {hasAllowance && <span className="text-[10.5px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 font-medium">+{won(r.totalAllowance)}</span>}
+            {!invalid && hasAllowance && <span className="text-[10.5px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 font-medium">+{won(r.totalAllowance)}</span>}
           </div>
           <ChevronDown className={`w-3.5 h-3.5 text-white/40 transition-transform ${showAllowance ? 'rotate-180' : ''}`} />
         </button>
@@ -127,7 +129,7 @@ export default function SalaryPage() {
               <div key={row.id}>
                 <div className="flex justify-between mb-1.5">
                   <label htmlFor={row.id} className="text-[12px] font-semibold text-white/80">{row.label}</label>
-                  <span className="text-[11.5px] text-[color:var(--brand)] tabular">{row.val}h · {won(row.pay)}</span>
+                  <span className="text-[11.5px] text-[color:var(--brand)] tabular">{row.val}h{!invalid && ` · ${won(row.pay)}`}</span>
                 </div>
                 <input id={row.id} type="range" min={0} max={row.max} step={1} value={row.val} aria-label={`${row.label} 시간`} onChange={(e) => row.onChange(Number(e.target.value))} />
               </div>
@@ -141,7 +143,7 @@ export default function SalaryPage() {
         <button aria-expanded={showExempt} onClick={() => setShowExempt(!showExempt)} className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-white/[0.04] transition-colors">
           <div className="flex items-center gap-2">
             <span className="text-[13px] font-semibold text-white/85">비과세 (식대·차량유지비)</span>
-            {r.taxExempt > 0 && <span className="text-[10.5px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-medium">−{won(r.taxExempt)}</span>}
+            {!invalid && r.taxExempt > 0 && <span className="text-[10.5px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-medium">−{won(r.taxExempt)}</span>}
           </div>
           <ChevronDown className={`w-3.5 h-3.5 text-white/40 transition-transform ${showExempt ? 'rotate-180' : ''}`} />
         </button>
@@ -149,18 +151,18 @@ export default function SalaryPage() {
           <div className="px-4 pb-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-4">
             <div>
               <label htmlFor="salary-meal-allowance" className="block text-[11.5px] font-semibold text-white/75 mb-1.5">식대 <span className="text-[10px] text-white/40 font-normal">(월 20만원 한도)</span></label>
-              <NumericInput id="salary-meal-allowance" ariaLabel="월 식대 (만원)" className="glass-input w-full rounded-lg pr-12 text-[13.5px]" value={s.mealAllowance} unit="만원" onChange={(n) => s.set({ mealAllowance: n })} />
+              <NumericInput id="salary-meal-allowance" onErrorChange={inputs.report} ariaLabel="월 식대 (만원)" className="glass-input w-full rounded-lg pr-12 text-[13.5px]" value={s.mealAllowance} unit="만원" onChange={(n) => s.set({ mealAllowance: n })} />
             </div>
             <div>
               <label htmlFor="salary-transport-allowance" className="block text-[11.5px] font-semibold text-white/75 mb-1.5">차량유지비 <span className="text-[10px] text-white/40 font-normal">(월 20만원 한도)</span></label>
-              <NumericInput id="salary-transport-allowance" ariaLabel="월 차량유지비 (만원)" className="glass-input w-full rounded-lg pr-12 text-[13.5px]" value={s.transportAllowance} unit="만원" onChange={(n) => s.set({ transportAllowance: n })} />
+              <NumericInput id="salary-transport-allowance" onErrorChange={inputs.report} ariaLabel="월 차량유지비 (만원)" className="glass-input w-full rounded-lg pr-12 text-[13.5px]" value={s.transportAllowance} unit="만원" onChange={(n) => s.set({ transportAllowance: n })} />
             </div>
           </div>
         )}
       </div>
 
       {/* 공제 내역 */}
-      <div className="glass-card">
+      {!invalid && !r.error && <div className="glass-card">
         <h2 className="font-semibold text-[13.5px] text-white mb-3">공제 내역</h2>
         <div className="flex flex-col gap-2 text-[12.5px]">
           {[
@@ -181,7 +183,7 @@ export default function SalaryPage() {
             <span className="font-bold text-red-300 tabular">{won(r.totalDeduction)}</span>
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* 하단 참고 자료 */}
       <div className="mt-6 flex flex-col gap-8">

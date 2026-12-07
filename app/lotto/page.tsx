@@ -4,6 +4,7 @@ import LottoGenerator from '@/components/lotto/LottoGenerator'
 import LottoResultBrowser from '@/components/lotto/LottoResultBrowser'
 import { FAQSection, OfficialSourcesSection, RelatedLinks } from '@/components/ui/PageContent'
 import { getCalculatorLinks } from '@/lib/seo'
+import { getSnapshotRound, SNAPSHOT_LATEST_ROUND } from '@/lib/lotto/history'
 import { lottoResultSources } from '@/lib/content-sources'
 
 const CALC_PATH = '/lotto'
@@ -28,7 +29,7 @@ export default function LottoPage() {
       </div>
 
       {/* 당첨번호 조회 — 히어로 바로 아래 (최신 회차 + 과거 회차) */}
-      <LottoResultBrowser />
+      <LottoResultBrowser snapshot={getSnapshotRound(SNAPSHOT_LATEST_ROUND)} />
 
       {/* 번호 생성기 — 당첨번호 조회 아래 */}
       <LottoGenerator />

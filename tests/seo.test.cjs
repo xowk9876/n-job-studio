@@ -127,15 +127,17 @@ test('전월세 예시는 남기는 보증금과 전환하는 차액을 구분�
   assert.match(html, /협의용 참고값/)
 })
 
-test('변경한 계산기의 날짜만 사이트맵과 구조화 데이터에 함께 반영한다', () => {
+test('변경한 계산기와 사용법의 날짜를 사이트맵과 구조화 데이터에 반영한다', () => {
   const { default: sitemap } = require('../app/sitemap')
   const { buildWebApplicationJsonLd, CONTENT_UPDATED_AT, COPY_UPDATED_AT, SALARY_GUIDE_UPDATED_AT } = require('../lib/seo')
-  for (const path of ['/jeonse', '/salary', '/savings', '/severance', '/mortgage']) {
-    assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2026-12-06')
-    assert.equal(buildWebApplicationJsonLd({ path, name: path, description: path }).dateModified, '2026-12-06')
+  for (const path of ['/jeonse', '/salary', '/savings', '/severance', '/mortgage', '/lotto', '/stock']) {
+    assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2026-12-07')
+    assert.equal(buildWebApplicationJsonLd({ path, name: path, description: path }).dateModified, '2026-12-07')
   }
-  assert.equal(sitemap().find(item => item.url === SITE_URL + '/lotto').lastModified, '2026-12-06')
-  for (const path of ['/stock', '/guide', '/guide/stock-profit-guide', '/guide/severance-calculation-guide', '/privacy-policy']) {
+  for (const path of ['/guide', '/guide/stock-profit-guide']) {
+    assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2026-12-07')
+  }
+  for (const path of ['/guide/severance-calculation-guide', '/privacy-policy']) {
     assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2026-12-06')
   }
   assert.equal(sitemap().find(item => item.url === SITE_URL + '/guide/lotto-tax-guide').lastModified, '2026-11-24')

@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useStockStore } from '@/store'
 import { usePersistRehydrate } from '@/hooks/usePersistRehydrate'
+import { useNumericCaret } from '@/hooks/useNumericCaret'
 import { emptyStockDraft, evaluateStock, stockFields, type StockField } from '@/lib/stock'
 import { normalizeNumericEdit } from '@/lib/numeric-input'
 
@@ -10,6 +11,11 @@ const numberFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 4 }
 const rateFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 })
 const smallRateFormat = new Intl.NumberFormat('ko-KR', { maximumSignificantDigits: 2 })
 const sign = (value: number) => value > 0 ? '+' : value < 0 ? '−' : ''
+
+function profitLabel(profit: number, returnPct: number) {
+  if (profit === 0) return returnPct === 0 ? '손익 없음' : '평가손익 (1원 미만 변동)'
+  return profit > 0 ? '평가이익' : '평가손실'
+}
 
 function percent(value: number) {
   const magnitude = Math.abs(value)
@@ -21,15 +27,19 @@ function StockNumberField({ field, value, onChange, error }: {
   field: StockField; value: string; onChange: (value: string) => void; error?: string
 }) {
   const { label, unit, places, placeholder } = stockFields[field]
+  const rememberCaret = useNumericCaret()
   const id = 'stock-' + field
-  const hint = field === 'principal' ? '현재 보유한 주식을 살 때 쓴 총금액입니다.' : undefined
+  const hint = field === 'principal' ? '증권 앱에서 이 종목의 매입금액을 입력하세요. 평가금만 보이면 손실액을 더하거나 이익을 빼면 됩니다.' : undefined
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">{label} ({unit})</label>
       <input id={id} type="text" inputMode={places ? 'decimal' : 'numeric'}
         className="glass-input w-full rounded-xl px-4 py-3 tabular" autoComplete="off" maxLength={30}
         placeholder={placeholder} value={value}
-        onChange={e => onChange(normalizeNumericEdit(e.target.value, value, Boolean(error), e.nativeEvent as InputEvent))}
+        onChange={e => {
+          rememberCaret(e)
+          onChange(normalizeNumericEdit(e.target.value, value, Boolean(error), e.nativeEvent as InputEvent))
+        }}
         onBlur={() => {
           if (value.trim() && !error) onChange(numberFormat.format(Number(value.replace(/,/g, ''))))
         }}
@@ -65,7 +75,6 @@ export default function StockPage() {
   usePersistRehydrate(useStockStore)
   const { errors, rangeError, result } = evaluateStock(draft)
   const byPrice = draft.mode === 'price'
-  const status = result && (result.returnPct > 0 ? '평가이익' : result.returnPct < 0 ? '평가손실' : '손익 없음')
   function numberField(field: StockField) {
     return <StockNumberField field={field} value={draft[field]} error={errors[field]} onChange={text => {
       if (field === 'rate' && /^[+−-]/.test(text)) {
@@ -107,7 +116,7 @@ export default function StockPage() {
 
       <section aria-label="계산 결과" aria-live="polite" aria-atomic="true" className="result-card">
         {result ? <>
-          <h2 className="result-label [overflow-wrap:anywhere]">{draft.name.trim() && draft.name.trim() + ' · '}{status}</h2>
+          <h2 className="result-label [overflow-wrap:anywhere]">{draft.name.trim() && draft.name.trim() + ' · '}{profitLabel(result.profit, result.returnPct)}</h2>
           <p className="result-value [overflow-wrap:anywhere]">{sign(result.profit)}{numberFormat.format(Math.abs(result.profit))}원</p>
           <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
             <div><dt>수익률</dt><dd className="font-bold tabular [overflow-wrap:anywhere]">{percent(result.returnPct)}</dd></div>

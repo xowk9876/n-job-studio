@@ -1,11 +1,11 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useJeonseStore } from '@/store'
 import { usePersistRehydrate } from '@/hooks/usePersistRehydrate'
 import { calcJeonse, BASE_RATE_EFFECTIVE_DATE, DEFAULT_BASE_RATE, DEFAULT_CONVERSION_RATE, ConversionDirection } from '@/lib/jeonse'
 import { Info, AlertTriangle, ShieldCheck } from 'lucide-react'
-import NumericInput from '@/components/ui/NumericInput'
+import NumericInput, { InputCorrection, useNumericInputErrors } from '@/components/ui/NumericInput'
 import { FAQSection, TipsSection, OfficialSourcesSection, RelatedLinks } from '@/components/ui/PageContent'
 import { JeonseExamples } from '@/components/ui/CalculatorExamples'
 import { getCalculatorLinks } from '@/lib/seo'
@@ -15,13 +15,17 @@ const CALC_PATH = '/jeonse'
 const calcSeo = getCalculatorLinks(CALC_PATH)
 
 function won(n: number) { return n.toLocaleString('ko-KR') + '원' }
-function manwon(n: number) {
-  if (n >= 100_000_000) return `${(n / 100_000_000).toFixed(1)}억원`
-  if (n >= 10_000) return `${Math.floor(n / 10_000)}만원`
-  return won(n)
+function riskPercent(ratio: number) {
+  const rounded = ratio.toFixed(1)
+  const boundary = Number(rounded)
+  if ((boundary === 80 || boundary === 90) && ratio < boundary) return `${boundary}% 미만`
+  return `${rounded}%`
 }
 
 export default function JeonsePage() {
+  const inputs = useNumericInputErrors()
+  const invalid = [...inputs.errors].some(id => id !== 'jeonse-market-price')
+  const [rateReset, setRateReset] = useState(0)
   const { direction, jeonsDeposit, wolseDeposit, currentWolse, currentWolseDeposit, conversionRate, followOfficialRate, marketPrice, set } = useJeonseStore()
   usePersistRehydrate(useJeonseStore)
 
@@ -33,13 +37,13 @@ export default function JeonsePage() {
 
   return (
     <div className="calc-page">
-      {r.error && <p role="alert" className="glass-card text-[color:var(--danger)]">{r.error}</p>}
+      {!invalid && r.error && <p role="alert" className="glass-card text-[color:var(--danger)]">{r.error}</p>}
       <div>
         <h1 className="font-display text-[22px] md:text-[26px] font-bold tracking-tight text-white">전월세 전환 계산기</h1>
         <p className="text-[12.5px] text-[color:var(--sub)] mt-1">보증금·월세 환산 · 적용 범위 확인</p>
       </div>
 
-      {!r.error && <div className="result-card">
+      {invalid ? <InputCorrection /> : !r.error && <div className="result-card">
         {isToWolse ? (
           <>
             <p className="result-label">{conversionRate > DEFAULT_CONVERSION_RATE ? '입력한 전환율로 계산한 월세' : '전환 후 월세'}</p>
@@ -47,13 +51,13 @@ export default function JeonsePage() {
             {conversionRate > DEFAULT_CONVERSION_RATE && r.legalMonthlyCap !== undefined && (
               <p className="text-[12px] mt-2">기존 보증금을 월세로 전환할 때의 법정 상한은 월 {won(r.legalMonthlyCap)}입니다. (연 {DEFAULT_CONVERSION_RATE}%)</p>
             )}
-            <p className="text-[12px] opacity-70 mt-2">연간 월세 {manwon(r.annualCost)}</p>
+            <p className="text-[12px] opacity-70 mt-2">연간 월세 {won(r.annualCost)}</p>
           </>
         ) : (
           <>
             <p className="result-label">환산 전세 보증금 (협의용)</p>
             <p className="result-value">{won(r.jeonseDeposit ?? 0)}</p>
-            <p className="text-[12px] opacity-70 mt-2">현재 연간 월세 {manwon(r.annualCost)}</p>
+            <p className="text-[12px] opacity-70 mt-2">현재 연간 월세 {won(r.annualCost)}</p>
           </>
         )}
       </div>}
@@ -82,26 +86,26 @@ export default function JeonsePage() {
           <>
             <div>
               <label htmlFor="jeonse-jeons-deposit" className="block text-[12.5px] font-semibold text-white/80 mb-1.5">현재 전세 보증금</label>
-              <NumericInput id="jeonse-jeons-deposit" ariaLabel="전세 보증금 (만원)" className="glass-input w-full rounded-xl px-4 py-3 text-[17px] font-bold pr-14" value={jeonsDeposit} unit="만원" onChange={(n) => set({ jeonsDeposit: n })} />
-              <p className="text-[11.5px] text-white/40 mt-1">= {won(jeonsDeposit)}</p>
+              <NumericInput id="jeonse-jeons-deposit" required onErrorChange={inputs.report} ariaLabel="전세 보증금 (만원)" className="glass-input w-full rounded-xl px-4 py-3 text-[17px] font-bold pr-14" value={jeonsDeposit} unit="만원" onChange={(n) => set({ jeonsDeposit: n })} />
+              {!inputs.errors.has('jeonse-jeons-deposit') && <p className="text-[11.5px] text-white/40 mt-1">= {won(jeonsDeposit)}</p>}
             </div>
             <div>
               <label htmlFor="jeonse-wolse-deposit" className="block text-[12.5px] font-semibold text-white/80 mb-1.5">목표 월세 보증금</label>
-              <NumericInput id="jeonse-wolse-deposit" ariaLabel="전환 후 월세 보증금 (만원)" className="glass-input w-full rounded-xl px-4 py-3 font-bold pr-14" value={wolseDeposit} unit="만원" onChange={(n) => set({ wolseDeposit: n })} />
-              <p className="text-[11.5px] text-white/40 mt-1">= {won(wolseDeposit)}</p>
+              <NumericInput id="jeonse-wolse-deposit" onErrorChange={inputs.report} ariaLabel="전환 후 월세 보증금 (만원)" className="glass-input w-full rounded-xl px-4 py-3 font-bold pr-14" value={wolseDeposit} unit="만원" onChange={(n) => set({ wolseDeposit: n })} />
+              {!inputs.errors.has('jeonse-wolse-deposit') && <p className="text-[11.5px] text-white/40 mt-1">= {won(wolseDeposit)}</p>}
             </div>
           </>
         ) : (
           <>
             <div>
               <label htmlFor="jeonse-current-wolse" className="block text-[12.5px] font-semibold text-white/80 mb-1.5">현재 월세</label>
-              <NumericInput id="jeonse-current-wolse" ariaLabel="현재 월세 (만원)" className="glass-input w-full rounded-xl px-4 py-3 text-[17px] font-bold pr-14" value={currentWolse} unit="만원" onChange={(n) => set({ currentWolse: n })} />
-              <p className="text-[11.5px] text-white/40 mt-1">= {won(currentWolse)}</p>
+              <NumericInput id="jeonse-current-wolse" required onErrorChange={inputs.report} ariaLabel="현재 월세 (만원)" className="glass-input w-full rounded-xl px-4 py-3 text-[17px] font-bold pr-14" value={currentWolse} unit="만원" onChange={(n) => set({ currentWolse: n })} />
+              {!inputs.errors.has('jeonse-current-wolse') && <p className="text-[11.5px] text-white/40 mt-1">= {won(currentWolse)}</p>}
             </div>
             <div>
               <label htmlFor="jeonse-current-wolse-deposit" className="block text-[12.5px] font-semibold text-white/80 mb-1.5">현재 월세 보증금</label>
-              <NumericInput id="jeonse-current-wolse-deposit" ariaLabel="현재 월세 보증금 (만원)" className="glass-input w-full rounded-xl px-4 py-3 font-bold pr-14" value={currentWolseDeposit} unit="만원" onChange={(n) => set({ currentWolseDeposit: n })} />
-              <p className="text-[11.5px] text-white/40 mt-1">= {won(currentWolseDeposit)}</p>
+              <NumericInput id="jeonse-current-wolse-deposit" onErrorChange={inputs.report} ariaLabel="현재 월세 보증금 (만원)" className="glass-input w-full rounded-xl px-4 py-3 font-bold pr-14" value={currentWolseDeposit} unit="만원" onChange={(n) => set({ currentWolseDeposit: n })} />
+              {!inputs.errors.has('jeonse-current-wolse-deposit') && <p className="text-[11.5px] text-white/40 mt-1">= {won(currentWolseDeposit)}</p>}
             </div>
           </>
         )}
@@ -111,19 +115,22 @@ export default function JeonsePage() {
             전월세 전환율 (%)
             <span className="ml-2 text-[10.5px] font-normal text-white/40">보증금→월세 상한 {DEFAULT_CONVERSION_RATE.toFixed(2)}% (기준금리 {DEFAULT_BASE_RATE.toFixed(2)}% + 2%p)</span>
           </label>
-          <NumericInput id="jeonse-conversion-rate" ariaLabel="전월세 전환율 (%)" max={100} min={0.001} className="glass-input w-full rounded-xl px-4 py-3 font-bold" value={conversionRate} allowDecimal onChange={(n) => set({ conversionRate: n, followOfficialRate: false })} />
-          {!followOfficialRate && <button type="button" className="min-h-11 text-sm text-[color:var(--brand)] underline" onClick={() => set({ conversionRate: DEFAULT_CONVERSION_RATE, followOfficialRate: true })}>현재 상한 {DEFAULT_CONVERSION_RATE}% 적용</button>}
+          <NumericInput id="jeonse-conversion-rate" key={rateReset} required onErrorChange={inputs.report} ariaLabel="전월세 전환율 (%)" max={100} min={0.001} className="glass-input w-full rounded-xl px-4 py-3 font-bold" value={conversionRate} allowDecimal onChange={(n) => set({ conversionRate: n, followOfficialRate: false })} />
+          {(!followOfficialRate || inputs.errors.has('jeonse-conversion-rate')) && <button type="button" className="min-h-11 text-sm text-[color:var(--brand)] underline" onClick={() => {
+            set({ conversionRate: DEFAULT_CONVERSION_RATE, followOfficialRate: true })
+            setRateReset(value => value + 1)
+          }}>현재 상한 {DEFAULT_CONVERSION_RATE}% 적용</button>}
         </div>
 
         <div>
           <label htmlFor="jeonse-market-price" className="block text-[12.5px] font-semibold text-white/80 mb-1.5">매매 시세 <span className="text-[10.5px] font-normal text-white/40">(선택 · 전세가율 참고)</span></label>
-          <NumericInput id="jeonse-market-price" ariaLabel="매매 시세 (만원)" className="glass-input w-full rounded-xl px-4 py-3 font-bold pr-14" value={marketPrice} unit="만원" onChange={(n) => set({ marketPrice: n })} />
+          <NumericInput id="jeonse-market-price" onErrorChange={inputs.report} ariaLabel="매매 시세 (만원)" className="glass-input w-full rounded-xl px-4 py-3 font-bold pr-14" value={marketPrice} unit="만원" onChange={(n) => set({ marketPrice: n })} />
           <p className="text-[11.5px] text-white/40 mt-1">입력한 시세 대비 보증금 비율입니다. 선순위 채권·체납·반환보증 가입 여부는 판단하지 않습니다.</p>
         </div>
       </div>
 
       {/* 깡통전세 위험도 */}
-      {r.risk && (
+      {!invalid && !inputs.errors.has('jeonse-market-price') && r.risk && (
         <div className={`flex items-start gap-3 px-4 py-3.5 rounded-xl border ${
           r.risk.level === 'danger' ? 'bg-rose-500/12 border-rose-500/30' :
           r.risk.level === 'caution' ? 'bg-amber-500/12 border-amber-500/30' :
@@ -141,7 +148,7 @@ export default function JeonsePage() {
                 r.risk.level === 'danger' ? 'text-rose-300' :
                 r.risk.level === 'caution' ? 'text-amber-300' :
                 'text-emerald-300'
-              }`}>전세가율 {r.risk.ratio.toFixed(1)}%</span>
+              }`}>전세가율 {riskPercent(r.risk.ratio)}</span>
             </div>
             <p className={`text-[11.5px] mt-1 leading-relaxed ${
               r.risk.level === 'danger' ? 'text-rose-300/85' :
@@ -153,7 +160,7 @@ export default function JeonsePage() {
       )}
 
       {/* 손익 */}
-      {!r.error && <div className="glass-card">
+      {!invalid && !r.error && <div className="glass-card">
         <h2 className="font-semibold text-white mb-2.5 text-[13.5px] flex items-center gap-1.5"><Info className="w-3.5 h-3.5 text-white/40" />비용 비교 가정</h2>
         <div className="rounded-lg px-3 py-2.5 text-[12.5px] text-white/70 mb-2.5 bg-white/[0.05]">{r.suggestion}</div>
         <div className="flex justify-between text-[12.5px]">

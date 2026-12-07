@@ -3,9 +3,9 @@
 import { useMemo, useState } from 'react'
 import { useMortgageStore } from '@/store'
 import { usePersistRehydrate } from '@/hooks/usePersistRehydrate'
-import { calcMortgage, calcDsrLimit, STRESS_DSR_RATES, RepaymentType } from '@/lib/mortgage'
+import { calcMortgage, calcDsrLimit, RepaymentType } from '@/lib/mortgage'
 import { ChevronDown, ShieldCheck } from 'lucide-react'
-import NumericInput from '@/components/ui/NumericInput'
+import NumericInput, { InputCorrection, useNumericInputErrors } from '@/components/ui/NumericInput'
 import { FAQSection, TipsSection, OfficialSourcesSection, RelatedLinks } from '@/components/ui/PageContent'
 import { MortgageExamples } from '@/components/ui/CalculatorExamples'
 import { getCalculatorLinks } from '@/lib/seo'
@@ -29,14 +29,14 @@ const REPAYMENT_TYPES: { value: RepaymentType; label: string; desc: string }[] =
 ]
 
 export default function MortgagePage() {
-  const { principal, annualRate, years, type, set } = useMortgageStore()
+  const inputs = useNumericInputErrors()
+  const invalid = inputs.errors.size > 0
+  const dsrInputs = useNumericInputErrors()
+  const dsrInvalid = dsrInputs.errors.size > 0 || inputs.errors.has('mortgage-annual-rate')
+  const { principal, annualRate, years, type, dsrIncome, dsrExistingDebt, dsrCap, dsrStress, set } = useMortgageStore()
   usePersistRehydrate(useMortgageStore)
   const [showSchedule, setShowSchedule] = useState(false)
   const [showDsr, setShowDsr] = useState(false)
-  const [dsrIncome, setDsrIncome] = useState(60_000_000)
-  const [dsrExistingDebt, setDsrExistingDebt] = useState(0)
-  const [dsrCap, setDsrCap] = useState(40)
-  const [dsrStress, setDsrStress] = useState<number>(STRESS_DSR_RATES.metroMortgage)
   const r = useMemo(() => calcMortgage({ principal, annualRate, years, type }), [principal, annualRate, years, type])
   const first = r.schedule[0]
   const last = r.schedule.at(-1)
@@ -51,13 +51,13 @@ export default function MortgagePage() {
 
   return (
     <div className="calc-page">
-      {r.error && <p role="alert" className="glass-card text-[color:var(--danger)]">{r.error}</p>}
+      {!invalid && r.error && <p role="alert" className="glass-card text-[color:var(--danger)]">{r.error}</p>}
       <div>
         <h1 className="font-display text-[22px] md:text-[26px] font-bold tracking-tight text-white">주택담보대출 원리금 계산기</h1>
         <p className="text-[12.5px] text-[color:var(--sub)] mt-1">주담대 금액과 금리, 기간을 입력하면 첫 달에 갚을 원금과 이자, 마지막 달 납입액을 확인할 수 있어요.</p>
       </div>
 
-      <div className="result-card">
+      {invalid ? <InputCorrection /> : !r.error && <div className="result-card">
         <p className="result-label">{type === 'equal-payment' ? '월 납입액' : type === 'equal-principal' ? '첫 달 납입액' : '월 이자 (만기 전)'}</p>
         <p className="result-value">{won(r.monthlyPayment)}</p>
         {first && last && (
@@ -67,23 +67,23 @@ export default function MortgagePage() {
           </dl>
         )}
         <div className="grid grid-cols-3 gap-2 mt-4 text-[11.5px]">
-          <div className="bg-white/[0.10] rounded-lg px-2.5 py-2"><div className="opacity-70 text-[10.5px]">총 납입</div><div className="font-semibold tabular mt-0.5">{manwon(r.totalPayment)}</div></div>
-          <div className="bg-white/[0.10] rounded-lg px-2.5 py-2"><div className="opacity-70 text-[10.5px]">총 이자</div><div className="font-semibold tabular mt-0.5">{manwon(r.totalInterest)}</div></div>
+          <div className="bg-white/[0.10] rounded-lg px-2.5 py-2"><div className="opacity-70 text-[10.5px]">총 납입</div><div className="font-semibold tabular mt-0.5 [overflow-wrap:anywhere]">{won(r.totalPayment)}</div></div>
+          <div className="bg-white/[0.10] rounded-lg px-2.5 py-2"><div className="opacity-70 text-[10.5px]">총 이자</div><div className="font-semibold tabular mt-0.5 [overflow-wrap:anywhere]">{won(r.totalInterest)}</div></div>
           <div className="bg-white/[0.10] rounded-lg px-2.5 py-2"><div className="opacity-70 text-[10.5px]">원금 대비 총이자</div><div className="font-semibold tabular mt-0.5">{r.interestRatio.toFixed(1)}%</div></div>
         </div>
-      </div>
+      </div>}
 
       <div className="glass-card flex flex-col gap-4">
         <div>
           <label htmlFor="mortgage-principal" className="block text-[12.5px] font-semibold text-white/80 mb-1.5">대출금액</label>
-          <NumericInput id="mortgage-principal" ariaLabel="대출금액 (만원)" className="glass-input w-full rounded-xl px-4 py-3 text-[17px] font-bold pr-14" value={principal} unit="만원" onChange={(n) => set({ principal: n })} />
-          <p className="text-[11.5px] text-white/40 mt-1">= {won(principal)} ({manwon(principal)})</p>
+          <NumericInput id="mortgage-principal" required onErrorChange={inputs.report} ariaLabel="대출금액 (만원)" className="glass-input w-full rounded-xl px-4 py-3 text-[17px] font-bold pr-14" value={principal} unit="만원" onChange={(n) => set({ principal: n })} />
+          {!inputs.errors.has('mortgage-principal') && <p className="text-[11.5px] text-white/40 mt-1">= {won(principal)} ({manwon(principal)})</p>}
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label htmlFor="mortgage-annual-rate" className="block text-[12px] font-semibold text-white/75 mb-1.5">연이율 (%)</label>
-            <NumericInput id="mortgage-annual-rate" ariaLabel="연이율 (%)" max={100} className="glass-input w-full rounded-lg font-bold" value={annualRate} allowDecimal onChange={(n) => set({ annualRate: n })} />
+            <NumericInput id="mortgage-annual-rate" required onErrorChange={inputs.report} ariaLabel="연이율 (%)" max={100} className="glass-input w-full rounded-lg font-bold" value={annualRate} allowDecimal onChange={(n) => set({ annualRate: n })} />
           </div>
           <div>
             <label htmlFor="mortgage-years" className="block text-[12px] font-semibold text-white/75 mb-1.5">대출기간 (년)</label>
@@ -117,7 +117,7 @@ export default function MortgagePage() {
       </div>
 
       {/* 스케줄 */}
-      {r.schedule.length > 0 && <div className="glass-card !p-0 overflow-hidden">
+      {!invalid && r.schedule.length > 0 && <div className="glass-card !p-0 overflow-hidden">
         <button aria-expanded={showSchedule} onClick={() => setShowSchedule(!showSchedule)} className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-white/[0.04] transition-colors">
           <span className="text-[13px] font-semibold text-white/85">월별 상환 내역 ({r.schedule.length}개월)</span>
           <ChevronDown className={`w-3.5 h-3.5 text-white/40 transition-transform ${showSchedule ? 'rotate-180' : ''}`} />
@@ -160,11 +160,11 @@ export default function MortgagePage() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="mortgage-dsr-income" className="block text-[11.5px] font-semibold text-white/75 mb-1">연 소득 (세전)</label>
-                <NumericInput id="mortgage-dsr-income" ariaLabel="연 소득 (만원)" className="glass-input w-full rounded-lg px-3 py-2 font-bold pr-10" value={dsrIncome} unit="만원" onChange={setDsrIncome} />
+                <NumericInput id="mortgage-dsr-income" required onErrorChange={dsrInputs.report} ariaLabel="연 소득 (만원)" className="glass-input w-full rounded-lg px-3 py-2 font-bold pr-10" value={dsrIncome} unit="만원" onChange={dsrIncome => set({ dsrIncome })} />
               </div>
               <div>
                 <label htmlFor="mortgage-dsr-existing-debt" className="block text-[11.5px] font-semibold text-white/75 mb-1">기존부채 월 상환</label>
-                <NumericInput id="mortgage-dsr-existing-debt" ariaLabel="기존 부채 월 상환액 (만원)" className="glass-input w-full rounded-lg px-3 py-2 font-bold pr-10" value={dsrExistingDebt} unit="만원" onChange={setDsrExistingDebt} />
+                <NumericInput id="mortgage-dsr-existing-debt" onErrorChange={dsrInputs.report} ariaLabel="기존 부채 월 상환액 (만원)" className="glass-input w-full rounded-lg px-3 py-2 font-bold pr-10" value={dsrExistingDebt} unit="만원" onChange={dsrExistingDebt => set({ dsrExistingDebt })} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -172,16 +172,16 @@ export default function MortgagePage() {
                 <span id="mortgage-dsr-limit" className="block text-[11.5px] font-semibold text-white/75 mb-1">DSR 한도</span>
                 <div role="group" aria-labelledby="mortgage-dsr-limit" className="grid grid-cols-2 gap-1.5">
                   {[40, 50].map(c => (
-                    <button key={c} aria-pressed={dsrCap === c} onClick={() => setDsrCap(c)} className={`rounded-lg py-1.5 text-[12px] font-bold border transition-colors ${dsrCap === c ? 'border-[color:var(--brand)]/60 bg-[color:var(--brand)]/10 text-[color:var(--brand)]' : 'border-white/15 bg-white/5 text-white/55'}`}>{c}% {c === 40 ? '(은행)' : '(2금융)'}</button>
+                    <button key={c} aria-pressed={dsrCap === c} onClick={() => set({ dsrCap: c })} className={`rounded-lg py-1.5 text-[12px] font-bold border transition-colors ${dsrCap === c ? 'border-[color:var(--brand)]/60 bg-[color:var(--brand)]/10 text-[color:var(--brand)]' : 'border-white/15 bg-white/5 text-white/55'}`}>{c}% {c === 40 ? '(은행)' : '(2금융)'}</button>
                   ))}
                 </div>
               </div>
               <div>
                 <label htmlFor="mortgage-dsr-stress" className="block text-[11.5px] font-semibold text-white/75 mb-1">스트레스 가산금리 (%p)</label>
-                <NumericInput id="mortgage-dsr-stress" ariaLabel="스트레스 가산금리 (%p)" max={3} className="glass-input w-full rounded-lg font-bold" value={dsrStress} allowDecimal onChange={setDsrStress} />
+                <NumericInput id="mortgage-dsr-stress" required onErrorChange={dsrInputs.report} ariaLabel="스트레스 가산금리 (%p)" max={3} className="glass-input w-full rounded-lg font-bold" value={dsrStress} allowDecimal onChange={dsrStress => set({ dsrStress })} />
               </div>
             </div>
-            {dsr.error ? <p role="alert" className="text-sm text-[color:var(--danger)]">{dsrIncome === 0 ? '연 소득을 입력하면 대출 한도를 계산합니다.' : dsr.error}</p> : (
+            {dsrInvalid ? <InputCorrection /> : dsr.error ? <p role="alert" className="text-sm text-[color:var(--danger)]">{dsrIncome === 0 ? '연 소득을 입력하면 대출 한도를 계산합니다.' : dsr.error}</p> : (
               <div className="rounded-lg bg-white/[0.05] px-3 py-2.5 grid grid-cols-2 gap-2 text-[11.5px]">
                 <div><div className="text-white/50 text-[10.5px]">적용 금리 (스트레스 후)</div><div className="font-bold text-white tabular mt-0.5">{dsr.stressedRate.toFixed(2)}%</div></div>
                 <div><div className="text-white/50 text-[10.5px]">월 상환 한도</div><div className="font-bold text-[color:var(--brand)] tabular mt-0.5">{won(dsr.maxMonthlyPmt)}</div></div>

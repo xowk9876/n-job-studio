@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Search } from 'lucide-react'
 
 import { fromIsoDate, parseRoundInput } from '@/lib/lotto/schedule'
+import { isLottoRoundResult } from '@/lib/lotto/stats-client'
 import type { LottoRoundResult } from '@/lib/lotto/types'
 
 import { BALL_ROW_CLASS, LottoBall } from './LottoBall'
@@ -40,108 +41,83 @@ const NAV_BUTTON =
 
 type Status = 'loading' | 'ready' | 'error'
 
-export default function LottoResultBrowser() {
-  const [latestRound, setLatestRound] = useState<number | null>(null)
+export default function LottoResultBrowser({ snapshot }: { snapshot: LottoRoundResult | null }) {
+  const [latestRound, setLatestRound] = useState<number | null>(snapshot?.round ?? null)
   const [latestVerified, setLatestVerified] = useState(false)
-  const [result, setResult] = useState<LottoRoundResult | null>(null)
+  const [result, setResult] = useState<LottoRoundResult | null>(snapshot)
   const [status, setStatus] = useState<Status>('loading')
   const [error, setError] = useState<string | null>(null)
-  const [roundInput, setRoundInput] = useState('')
+  const [roundInput, setRoundInput] = useState(snapshot ? String(snapshot.round) : '')
 
   // 빠른 연속 클릭 시 늦게 도착한 이전 응답이 화면을 덮어쓰지 않도록 요청 순번을 비교한다
   const requestIdRef = useRef(0)
-  const newestResultRef = useRef<LottoRoundResult | null>(null)
+  const newestResultRef = useRef<LottoRoundResult | null>(snapshot)
+  const inputRevision = useRef(0)
+  const lifetime = useRef<AbortController | null>(null)
 
-  const applyResult = useCallback((data: LottoRoundResult) => {
-    setResult(data)
-    setStatus('ready')
-    setError(null)
-    setRoundInput(String(data.round))
+  const load = useCallback(async (url: string, latest = false, requestedRound?: number) => {
+    const requestId = ++requestIdRef.current
+    const revision = inputRevision.current
+    const signal = lifetime.current?.signal
+    if (signal?.aborted) return
+    const request = new AbortController()
+    const abort = () => request.abort()
+    signal?.addEventListener('abort', abort, { once: true })
+    const timeout = window.setTimeout(abort, 12_000)
+    try {
+      const response = await fetch(url, { cache: latest ? 'no-store' : 'default', signal: request.signal })
+      const payload: unknown = await response.json().catch(() => null)
+      if (signal?.aborted) return
+      if (!response.ok) {
+        const message = payload && typeof payload === 'object' && 'error' in payload ? payload.error : null
+        throw new Error(typeof message === 'string' ? message : '당첨번호를 불러오지 못했습니다.')
+      }
+      if (!isLottoRoundResult(payload) || (requestedRound !== undefined && payload.round !== requestedRound)) {
+        throw new Error('조회한 회차의 당첨 결과를 확인할 수 없습니다.')
+      }
+      const known = newestResultRef.current
+      const older = latest && known !== null && payload.round < known.round
+      // 늦게 온 최신 응답은 회차 상한만 갱신하고 사용자가 선택한 회차를 덮어쓰지 않는다.
+      if (!known || payload.round > known.round || (latest && payload.round === known.round)) {
+        newestResultRef.current = payload
+        setLatestRound(payload.round)
+        setLatestVerified(latest && payload.origin === 'live')
+      }
+      if (requestId !== requestIdRef.current) return
+      const shown = older ? known : payload
+      setResult(shown)
+      setStatus('ready')
+      if (inputRevision.current === revision) setRoundInput(String(shown.round))
+      if (older) {
+        setLatestVerified(false)
+        setError(`최신 조회가 지연되어 마지막으로 확인한 ${shown.round}회를 표시합니다.`)
+      }
+    } catch (reason) {
+      if (signal?.aborted || requestId !== requestIdRef.current) return
+      setStatus('error')
+      const message = reason instanceof Error && !(reason instanceof TypeError) ? reason.message : '당첨번호를 불러오지 못했습니다. 다시 시도해 주세요.'
+      setError(request.signal.aborted ? '당첨번호 조회 시간이 초과됐습니다. 다시 시도해 주세요.' : message)
+    } finally {
+      window.clearTimeout(timeout)
+      signal?.removeEventListener('abort', abort)
+    }
   }, [])
 
-  const load = useCallback(
-    async (url: string, refreshLatest = false) => {
-      const requestId = ++requestIdRef.current
-      setStatus('loading')
-      setError(null)
+  const loadRound = (round?: number) => {
+    setStatus('loading')
+    setError(null)
+    if (round === undefined) void load('/api/lotto/latest?refresh=1', true)
+    else void load(`/api/lotto/round?round=${round}`, false, round)
+  }
 
-      try {
-        const response = await fetch(url, refreshLatest ? { cache: 'no-store' } : undefined)
-        const payload = (await response.json()) as LottoRoundResult & { error?: string }
-        if (requestId !== requestIdRef.current) return
-
-        if (!response.ok) {
-          setStatus('error')
-          setError(payload.error ?? '당첨번호를 불러오지 못했습니다.')
-          return
-        }
-
-        if (refreshLatest) {
-          const known = newestResultRef.current
-          if (known && payload.round < known.round) {
-            applyResult(known)
-            setLatestVerified(false)
-            setError(`최신 조회가 지연되어 마지막으로 확인한 ${known.round}회를 표시합니다.`)
-            return
-          }
-          newestResultRef.current = payload
-          setLatestRound(payload.round)
-          setLatestVerified(payload.origin === 'live')
-        } else if (!newestResultRef.current || payload.round > newestResultRef.current.round) {
-          newestResultRef.current = payload
-          setLatestRound(payload.round)
-          setLatestVerified(false)
-        }
-        applyResult(payload)
-      } catch {
-        if (requestId !== requestIdRef.current) return
-        setStatus('error')
-        setError('당첨번호를 불러오지 못했습니다. 다시 시도해 주세요.')
-      }
-    },
-    [applyResult],
-  )
-
-  const loadRound = useCallback(
-    (round: number) => {
-      void load(`/api/lotto/round?round=${round}`)
-    },
-    [load],
-  )
-
-  // 최초 진입 시 최신 회차를 표시하고, 이후 회차 이동의 상한으로 사용한다
   useEffect(() => {
-    let cancelled = false
-    // 사용자가 최신 회차 응답보다 먼저 다른 회차를 조회했을 때 화면을 덮어쓰지 않도록 순번을 잡는다
-    const requestId = ++requestIdRef.current
-
-    async function loadLatest() {
-      try {
-        const response = await fetch('/api/lotto/latest', { cache: 'no-store' })
-        if (!response.ok) throw new Error('latest fetch failed')
-        const payload = (await response.json()) as LottoRoundResult
-        if (cancelled) return
-
-        // 회차 상한은 조회 순서와 무관한 메타데이터이므로 항상 반영한다
-        if (!newestResultRef.current || payload.round >= newestResultRef.current.round) {
-          newestResultRef.current = payload
-          setLatestRound(payload.round)
-          setLatestVerified(payload.origin === 'live')
-        }
-        if (requestId !== requestIdRef.current) return
-        applyResult(payload)
-      } catch {
-        if (cancelled || requestId !== requestIdRef.current) return
-        setStatus('error')
-        setError('최신 당첨번호를 불러오지 못했습니다. 다시 시도해 주세요.')
-      }
-    }
-
-    void loadLatest()
-    return () => {
-      cancelled = true
-    }
-  }, [applyResult])
+    const controller = new AbortController()
+    lifetime.current = controller
+    queueMicrotask(() => {
+      if (!controller.signal.aborted) void load('/api/lotto/latest', true)
+    })
+    return () => controller.abort()
+  }, [load])
 
   const currentRound = result?.round ?? null
   const canGoPrev = currentRound !== null && currentRound > 1
@@ -183,7 +159,7 @@ export default function LottoResultBrowser() {
         </div>
         <button
           type="button"
-          onClick={() => void load('/api/lotto/latest?refresh=1', true)}
+          onClick={() => loadRound()}
           disabled={status === 'loading'}
           aria-label={isLatest ? '최신 회차 새로고침' : '최신 회차 조회'}
           className="min-h-10 rounded-lg px-2 text-sm font-medium text-ink/70 hover:text-ink disabled:opacity-50"
@@ -305,7 +281,10 @@ export default function LottoResultBrowser() {
               autoComplete="off"
               spellCheck={false}
               value={roundInput}
-              onChange={event => setRoundInput(event.target.value)}
+              onChange={event => {
+                inputRevision.current++
+                setRoundInput(event.target.value)
+              }}
               placeholder="회차"
               className="glass-input h-10 w-full py-0 pr-9 text-[14px]"
             />
