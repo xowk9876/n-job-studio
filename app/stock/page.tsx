@@ -8,19 +8,11 @@ import { emptyStockDraft, evaluateStock, stockFields, type StockField } from '@/
 import { normalizeNumericEdit } from '@/lib/numeric-input'
 
 const numberFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 4 })
-const rateFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 })
-const smallRateFormat = new Intl.NumberFormat('ko-KR', { maximumSignificantDigits: 2 })
 const sign = (value: number) => value > 0 ? '+' : value < 0 ? '−' : ''
 
 function profitLabel(profit: number, returnPct: number) {
   if (profit === 0) return returnPct === 0 ? '손익 없음' : '평가손익 (1원 미만 변동)'
   return profit > 0 ? '평가이익' : '평가손실'
-}
-
-function percent(value: number) {
-  const magnitude = Math.abs(value)
-  const formatter = magnitude > 0 && magnitude < 0.01 ? smallRateFormat : rateFormat
-  return `${sign(value)}${formatter.format(magnitude)}%`
 }
 
 function StockNumberField({ field, value, onChange, error }: {
@@ -119,10 +111,10 @@ export default function StockPage() {
           <h2 className="result-label [overflow-wrap:anywhere]">{draft.name.trim() && draft.name.trim() + ' · '}{profitLabel(result.profit, result.returnPct)}</h2>
           <p className="result-value [overflow-wrap:anywhere]">{sign(result.profit)}{numberFormat.format(Math.abs(result.profit))}원</p>
           <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-            <div><dt>수익률</dt><dd className="font-bold tabular [overflow-wrap:anywhere]">{percent(result.returnPct)}</dd></div>
+            <div><dt>수익률</dt><dd className="font-bold tabular [overflow-wrap:anywhere]">{result.returnPctText}</dd></div>
             <div><dt>평가금액</dt><dd className="font-bold tabular [overflow-wrap:anywhere]">{numberFormat.format(result.valuation)}원</dd></div>
           </dl>
-          {result.recoveryPct !== null && <p className="mt-4 border-t border-white/25 pt-3 text-sm">원금 회복에 필요한 상승률 약 <strong>{percent(result.recoveryPct)}</strong></p>}
+          {result.recoveryPctText !== null && <p className="mt-4 border-t border-white/25 pt-3 text-sm">원금 회복에 필요한 상승률 약 <strong>{result.recoveryPctText}</strong></p>}
         </> : <>
           <h2 className="font-semibold">예상 평가손익</h2>
           <p className="mt-2 text-sm">{rangeError ?? (Object.keys(errors).length ? '표시된 입력값을 확인하세요.' : byPrice

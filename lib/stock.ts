@@ -41,11 +41,33 @@ type StockResult = {
   profit: number
   returnPct: number
   recoveryPct: number | null
+  returnPctText: string
+  recoveryPctText: string | null
 }
 type StockEvaluation = {
   errors: Partial<Record<StockField, string>>
   rangeError?: string
   result?: StockResult
+}
+
+/** 음수가 아닌 분수를 가장 가까운 정수로 반올림한다. 정확히 절반이면 올린다. */
+function roundRatio(numerator: bigint, denominator: bigint) {
+  return (numerator + denominator / BigInt(2)) / denominator
+}
+
+function formatPercent(change: number, basis: number): string {
+  if (change === 0) return '0%'
+  const numerator = BigInt(Math.abs(change)) * BigInt(100)
+  const denominator = BigInt(basis)
+  let scale = BigInt(100)
+  // 평소에는 소수 둘째 자리, 0.01% 미만은 유효숫자 두 자리까지 표시한다.
+  if (numerator * scale < denominator) {
+    while (numerator * scale < denominator * BigInt(10)) scale *= BigInt(10)
+  }
+  const rounded = roundRatio(numerator * scale, denominator)
+  const whole = (rounded / scale).toLocaleString('ko-KR')
+  const fraction = (rounded % scale).toString().padStart(scale.toString().length - 1, '0').replace(/0+$/, '')
+  return `${change < 0 ? '−' : '+'}${whole}${fraction ? '.' + fraction : ''}%`
 }
 
 export function evaluateStock(draft: StockDraft): StockEvaluation {
@@ -85,17 +107,21 @@ export function evaluateStock(draft: StockDraft): StockEvaluation {
   // 매수가와 현재가의 비율을 유지한 채 최종 평가액만 원 단위로 반올림한다.
   const numerator = BigInt(principal) * BigInt(ending)
   const denominator = BigInt(basis)
-  const valuation = Number((numerator * BigInt(2) + denominator) / (denominator * BigInt(2)))
+  const valuation = Number(roundRatio(numerator, denominator))
   if (!Number.isSafeInteger(valuation)) {
     return { errors, rangeError: '평가금액이 원 단위로 표시할 수 있는 범위를 넘습니다. 입력값을 확인하세요.' }
   }
+  const change = ending - basis
+  const canRecover = ending > 0 && change < 0
   return {
     errors,
     result: {
       valuation,
       profit: valuation - principal,
-      returnPct: (ending - basis) / basis * 100,
-      recoveryPct: ending > 0 && ending < basis ? (basis - ending) / ending * 100 : null,
+      returnPct: change * 100 / basis,
+      recoveryPct: canRecover ? -change * 100 / ending : null,
+      returnPctText: formatPercent(change, basis),
+      recoveryPctText: canRecover ? formatPercent(-change, ending) : null,
     },
   }
 }
