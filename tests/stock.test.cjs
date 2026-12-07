@@ -7,16 +7,16 @@ const holding = { ...emptyStockDraft, principal: '1,000,000', buy: '50,000', cur
 const calculate = patch => evaluateStock({ ...holding, ...patch })
 
 test('매수가 대비 상승·보합·하락과 하락 후 원금 회복률을 계산한다', () => {
-  assert.deepEqual(calculate({}).result, { profit: 100000, valuation: 1100000, returnPct: 10, recoveryPct: null })
-  assert.deepEqual(calculate({ current: '50000' }).result, { profit: 0, valuation: 1000000, returnPct: 0, recoveryPct: null })
-  assert.deepEqual(calculate({ current: '40000' }).result, { profit: -200000, valuation: 800000, returnPct: -20, recoveryPct: 25 })
+  assert.deepEqual(calculate({}).result, { profit: 100000, valuation: 1100000, returnPct: 10, recoveryPct: null, returnPctText: '+10%', recoveryPctText: null })
+  assert.deepEqual(calculate({ current: '50000' }).result, { profit: 0, valuation: 1000000, returnPct: 0, recoveryPct: null, returnPctText: '0%', recoveryPctText: null })
+  assert.deepEqual(calculate({ current: '40000' }).result, { profit: -200000, valuation: 800000, returnPct: -20, recoveryPct: 25, returnPctText: '−20%', recoveryPctText: '+25%' })
 })
 
 test('가격과 등락률 모드의 평가손익이 같고 선택하지 않은 방식의 입력은 무시한다', () => {
   for (const [current, direction, rate] of [['55000', 'up', '10'], ['40000', 'down', '20'], ['0', 'down', '100'], ['50000', 'down', '0']]) {
     assert.deepEqual(calculate({ current, rate: '잘못된 값' }), calculate({ mode: 'rate', direction, rate, buy: '', current: '잘못된 값' }))
   }
-  assert.deepEqual(calculate({ current: '0' }).result, { profit: -1000000, valuation: 0, returnPct: -100, recoveryPct: null })
+  assert.deepEqual(calculate({ current: '0' }).result, { profit: -1000000, valuation: 0, returnPct: -100, recoveryPct: null, returnPctText: '−100%', recoveryPctText: null })
   assert.equal(calculate({ mode: 'rate', rate: '250' }).result.valuation, 3500000)
 })
 
@@ -25,6 +25,23 @@ test('소수 매수가, 퍼센트 및 원 미만 평가액은 반올림 전에 �
   assert.equal(calculate({ principal: '15', buy: '10', current: '7' }).result.profit, -4)
   assert.equal(calculate({ principal: '1000000', mode: 'rate', rate: '0.0001' }).result.profit, 1)
   assert.equal(calculate({ principal: '1,000,000,000,000', buy: '999999999999.99', current: '1000000000000' }).result.profit, 0)
+})
+
+test('주가·등락률·회복률은 반올림 경계 양쪽을 정확하게 표시한다', () => {
+  for (const [current, text] of [['100034.99', '+0.03%'], ['100035', '+0.04%'], ['100035.01', '+0.04%'], ['99965', '−0.04%']]) {
+    assert.equal(calculate({ buy: '100000', current }).result.returnPctText, text)
+  }
+  for (const [direction, text] of [['up', '+0.04%'], ['down', '−0.04%']]) {
+    assert.equal(calculate({ mode: 'rate', direction, rate: '0.035' }).result.returnPctText, text)
+  }
+  assert.equal(calculate({ buy: '100035', current: '100000' }).result.recoveryPctText, '+0.04%')
+})
+
+test('아주 작거나 큰 수익률도 끝자리까지 같은 반올림 기준을 쓴다', () => {
+  for (const [current, text] of [['2000032.99', '+0.0016%'], ['2000033', '+0.0017%'], ['2000199.99', '+0.01%']]) {
+    assert.equal(calculate({ buy: '2000000', current }).result.returnPctText, text)
+  }
+  assert.equal(calculate({ principal: '1', buy: '0.03', current: '1000000000000' }).result.returnPctText, '+3,333,333,333,333,233.33%')
 })
 
 test('빈칸과 명시한 0을 구분하고 잘못된 금액이나 등락률로는 결과를 표시하지 않는다', () => {
