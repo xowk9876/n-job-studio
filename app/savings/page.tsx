@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { useSavingsStore } from '@/store'
 import { usePersistRehydrate } from '@/hooks/usePersistRehydrate'
 import { calcSavings, SavingsType, InterestType } from '@/lib/savings'
-import NumericInput from '@/components/ui/NumericInput'
+import NumericInput, { InputCorrection, useNumericInputErrors } from '@/components/ui/NumericInput'
 import { FAQSection, ExamplesSection, TipsSection, OfficialSourcesSection, RelatedLinks } from '@/components/ui/PageContent'
 import { getCalculatorLinks } from '@/lib/seo'
 import { officialSources } from '@/lib/content-sources'
@@ -16,6 +16,8 @@ const calcSeo = getCalculatorLinks(CALC_PATH)
 function won(n: number) { return n.toLocaleString('ko-KR') + '원' }
 
 export default function SavingsPage() {
+  const inputs = useNumericInputErrors()
+  const invalid = inputs.errors.size > 0
   const { type, amount, annualRate, months, interestType, set } = useSavingsStore()
   usePersistRehydrate(useSavingsStore)
 
@@ -28,7 +30,7 @@ export default function SavingsPage() {
         <p className="text-[12.5px] text-[color:var(--sub)] mt-1">단리와 월복리로 계산한 세후 이자와 만기 수령액을 비교하세요.</p>
       </div>
 
-      {r.error ? <p role="alert" className="glass-card text-[color:var(--danger)]">{r.error}</p> : (
+      {invalid ? <InputCorrection /> : r.error ? <p role="alert" className="glass-card text-[color:var(--danger)]">{r.error}</p> : (
         <div className="result-card">
           <p className="result-label">예상 만기 수령액 (세후)</p>
           <p className="result-value">{won(r.maturityAmount)}</p>
@@ -63,14 +65,14 @@ export default function SavingsPage() {
 
         <div>
           <label htmlFor="savings-amount" className="block text-[12.5px] font-semibold text-white/80 mb-1.5">{type === 'savings' ? '월 납입액' : '예치 원금'}</label>
-          <NumericInput id="savings-amount" ariaLabel={type === 'savings' ? '월 납입액 (만원)' : '예치 원금 (만원)'} className="glass-input w-full rounded-xl px-4 py-3 text-[17px] font-bold pr-14" value={amount} unit="만원" onChange={(n) => set({ amount: n })} />
-          <p className="text-[11.5px] text-white/40 mt-1">= {won(amount)}</p>
+          <NumericInput id="savings-amount" key={type} required onErrorChange={inputs.report} ariaLabel={type === 'savings' ? '월 납입액 (만원)' : '예치 원금 (만원)'} className="glass-input w-full rounded-xl px-4 py-3 text-[17px] font-bold pr-14" value={amount} unit="만원" onChange={(n) => set({ amount: n })} />
+          {!inputs.errors.has('savings-amount') && <p className="text-[11.5px] text-white/40 mt-1">= {won(amount)}</p>}
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label htmlFor="savings-annual-rate" className="block text-[12px] font-semibold text-white/75 mb-1.5">연이율 (%)</label>
-            <NumericInput id="savings-annual-rate" ariaLabel="연이율 (%)" max={100} className="glass-input w-full rounded-lg font-bold" value={annualRate} allowDecimal onChange={(n) => set({ annualRate: n })} />
+            <NumericInput id="savings-annual-rate" required onErrorChange={inputs.report} ariaLabel="연이율 (%)" max={100} className="glass-input w-full rounded-lg font-bold" value={annualRate} allowDecimal onChange={(n) => set({ annualRate: n })} />
           </div>
           <div>
             <label htmlFor="savings-months" className="block text-[12px] font-semibold text-white/75 mb-1.5">기간 (개월)</label>
@@ -103,7 +105,7 @@ export default function SavingsPage() {
         </div>
       </div>
 
-      {!r.error && (<>
+      {!invalid && !r.error && (<>
         <div className="glass-card">
           <h2 className="font-semibold text-white mb-3 text-[13.5px]">이자 세금 상세</h2>
           <div className="flex flex-col gap-1.5 text-[12.5px]">

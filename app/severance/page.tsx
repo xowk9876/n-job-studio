@@ -1,11 +1,11 @@
 'use client'
 
-import { useMemo, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useSeveranceStore } from '@/store'
 import { usePersistRehydrate } from '@/hooks/usePersistRehydrate'
 import { calcSeverance } from '@/lib/severance'
 import { AlertCircle } from 'lucide-react'
-import NumericInput from '@/components/ui/NumericInput'
+import NumericInput, { InputCorrection, useNumericInputErrors } from '@/components/ui/NumericInput'
 import DatePicker from '@/components/ui/DatePicker'
 import { FAQSection, ExamplesSection, TipsSection, OfficialSourcesSection, RelatedLinks } from '@/components/ui/PageContent'
 import { getCalculatorLinks } from '@/lib/seo'
@@ -29,29 +29,28 @@ function fromISO(s: string): Date | null {
 function won(n: number) { return n.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '원' }
 
 export default function SeverancePage() {
-  const { avgMonthly3, annualBonus, annualLeavePay, startDate, endDate, regularHourlyWage, set } = useSeveranceStore()
+  const inputs = useNumericInputErrors()
+  const invalid = inputs.errors.size > 0
+  const { avgMonthly3, annualBonus, annualLeavePay, startDate, endDate, endDateCleared, regularHourlyWage, set } = useSeveranceStore()
   const hydrated = usePersistRehydrate(useSeveranceStore)
-  useEffect(() => {
-    if (hydrated && !useSeveranceStore.getState().endDate) {
-      set({ endDate: toISO(new Date()) })
-    }
-  }, [hydrated, set])
+  // 저장하지 않은 기본 날짜는 방문일을 따르고, 사용자가 삭제한 날짜는 빈칸으로 둔다.
+  const lastWorkDate = endDate || (hydrated && !endDateCleared ? toISO(new Date()) : '')
 
   const r = useMemo(() =>
-    calcSeverance({ avgMonthly3, annualBonus, annualLeavePay, startDate, endDate, regularHourlyWage }),
-    [avgMonthly3, annualBonus, annualLeavePay, startDate, endDate, regularHourlyWage]
+    calcSeverance({ avgMonthly3, annualBonus, annualLeavePay, startDate, endDate: lastWorkDate, regularHourlyWage }),
+    [avgMonthly3, annualBonus, annualLeavePay, startDate, lastWorkDate, regularHourlyWage]
   )
 
   return (
     <div className="calc-page">
-      {hydrated && r.error && <p role="alert" className="glass-card text-[color:var(--danger)]">{r.error}</p>}
+      {hydrated && !invalid && r.error && <p role="alert" className="glass-card text-[color:var(--danger)]">{r.error}</p>}
       <div>
         <h1 className="font-display text-[22px] md:text-[26px] font-bold tracking-tight text-white">퇴직금 계산기</h1>
         <p className="text-[12.5px] text-[color:var(--sub)] mt-1">평균임금·통상임금 비교 · 세전 예상</p>
       </div>
 
       {/* 결과 */}
-      {!hydrated ? <p role="status" className="glass-card text-sm">저장한 입력값을 불러오는 중입니다.</p> : r.error ? null : !r.isEligible ? (
+      {!hydrated ? <p role="status" className="glass-card text-sm">저장한 입력값을 불러오는 중입니다.</p> : invalid ? <InputCorrection /> : r.error ? null : !r.isEligible ? (
         <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl bg-amber-500/12 border border-amber-500/25">
           <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
           <div>
@@ -81,24 +80,24 @@ export default function SeverancePage() {
       <div className="glass-card flex flex-col gap-4">
         <div>
           <label htmlFor="severance-avg-monthly3" className="block text-[12.5px] font-semibold text-white/80 mb-1.5">최근 3개월 평균 월급 <span className="text-[10.5px] font-normal text-white/40">(세전, 아래에 입력할 상여·연차수당 제외)</span></label>
-          <NumericInput id="severance-avg-monthly3" ariaLabel="최근 3개월 평균 월 급여 (만원)" className="glass-input w-full rounded-xl px-4 py-3 text-[17px] font-bold pr-14" value={avgMonthly3} unit="만원" onChange={(n) => set({ avgMonthly3: n })} />
-          <p className="text-[11.5px] text-white/40 mt-1">= {won(avgMonthly3)}</p>
+          <NumericInput id="severance-avg-monthly3" required onErrorChange={inputs.report} ariaLabel="최근 3개월 평균 월 급여 (만원)" className="glass-input w-full rounded-xl px-4 py-3 text-[17px] font-bold pr-14" value={avgMonthly3} unit="만원" onChange={(n) => set({ avgMonthly3: n })} />
+          {!inputs.errors.has('severance-avg-monthly3') && <p className="text-[11.5px] text-white/40 mt-1">= {won(avgMonthly3)}</p>}
         </div>
 
         <div>
           <label htmlFor="severance-annual-bonus" className="block text-[12.5px] font-semibold text-white/80 mb-1.5">최근 1년 상여금 합계 <span className="text-[10.5px] font-normal text-white/40">(없으면 0)</span></label>
-          <NumericInput id="severance-annual-bonus" ariaLabel="연간 상여금 (만원)" className="glass-input w-full rounded-xl px-4 py-3 font-bold pr-14" value={annualBonus} unit="만원" onChange={(n) => set({ annualBonus: n })} />
+          <NumericInput id="severance-annual-bonus" onErrorChange={inputs.report} ariaLabel="연간 상여금 (만원)" className="glass-input w-full rounded-xl px-4 py-3 font-bold pr-14" value={annualBonus} unit="만원" onChange={(n) => set({ annualBonus: n })} />
         </div>
 
         <div>
           <label htmlFor="severance-annual-leave" className="block text-[12.5px] font-semibold text-white/80 mb-1.5">최근 1년 미사용 연차수당 <span className="text-[10.5px] font-normal text-white/40">(선택)</span></label>
-          <NumericInput id="severance-annual-leave" ariaLabel="최근 1년 산입 대상 연차수당 (만원)" className="glass-input w-full rounded-xl px-4 py-3 font-bold pr-14" value={annualLeavePay} unit="만원" onChange={(n) => set({ annualLeavePay: n })} />
+          <NumericInput id="severance-annual-leave" onErrorChange={inputs.report} ariaLabel="최근 1년 산입 대상 연차수당 (만원)" className="glass-input w-full rounded-xl px-4 py-3 font-bold pr-14" value={annualLeavePay} unit="만원" onChange={(n) => set({ annualLeavePay: n })} />
           <p className="text-[11.5px] text-white/40 mt-1">퇴직 전에 지급 사유가 생긴 연차수당을 입력하세요. 퇴직하면서 새로 생긴 수당은 제외합니다.</p>
         </div>
 
         <div>
           <label htmlFor="severance-regular-hourly-wage" className="block text-[12.5px] font-semibold text-white/80 mb-1.5">통상시급 <span className="text-[10.5px] font-normal text-white/40">(선택)</span></label>
-          <NumericInput id="severance-regular-hourly-wage" unit="원" ariaLabel="통상시급 (원)" className="glass-input w-full rounded-xl px-4 py-3 font-bold pr-10" value={regularHourlyWage} onChange={(n) => set({ regularHourlyWage: n })} />
+          <NumericInput id="severance-regular-hourly-wage" onErrorChange={inputs.report} unit="원" ariaLabel="통상시급 (원)" className="glass-input w-full rounded-xl px-4 py-3 font-bold pr-10" value={regularHourlyWage} onChange={(n) => set({ regularHourlyWage: n })} />
           <p className="text-[11.5px] text-white/40 mt-1">하루 8시간 근무 기준입니다. 시급 × 8시간과 1일 평균임금 중 큰 금액을 적용합니다.</p>
         </div>
 
@@ -109,7 +108,7 @@ export default function SeverancePage() {
           </div>
           <div>
             <label htmlFor="severance-end-date" className="block text-[12px] font-semibold text-white/75 mb-1.5">마지막 근무일</label>
-            <DatePicker id="severance-end-date" align="right" ariaLabel="마지막 근무일 선택" value={fromISO(endDate)} onChange={(d) => set({ endDate: toISO(d) })} />
+            <DatePicker id="severance-end-date" align="right" ariaLabel="마지막 근무일 선택" value={fromISO(lastWorkDate)} onChange={(d) => set({ endDate: toISO(d), endDateCleared: d === null })} />
           </div>
         </div>
       </div>

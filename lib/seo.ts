@@ -6,13 +6,13 @@ export const CONTENT_UPDATED_AT = '2026-10-31' as const
 export const SEO_UPDATED_AT = '2026-11-06' as const
 export const COPY_UPDATED_AT = '2026-11-13' as const
 export const calculatorUpdatedAt: Record<string, string> = {
-  '/salary': '2026-12-06',
-  '/mortgage': '2026-12-06',
-  '/severance': '2026-12-06',
-  '/savings': '2026-12-06',
-  '/stock': '2026-12-06',
-  '/jeonse': '2026-12-06',
-  '/lotto': '2026-12-06',
+  '/salary': '2026-12-07',
+  '/mortgage': '2026-12-07',
+  '/severance': '2026-12-07',
+  '/savings': '2026-12-07',
+  '/stock': '2026-12-07',
+  '/jeonse': '2026-12-07',
+  '/lotto': '2026-12-07',
 }
 export const SEVERANCE_GUIDE_UPDATED_AT = '2026-12-06' as const
 export const SALARY_GUIDE_UPDATED_AT = '2026-11-06' as const
@@ -44,7 +44,7 @@ export const stockGuide = {
   description: '투자원금과 주가로 평가손익을 구하고, 등락률만 알 때 손익을 계산하는 방법을 100만원 투자 예시로 확인하세요.',
   tag: '투자',
   calculatorPath: '/stock',
-  updatedAt: '2026-12-06',
+  updatedAt: '2026-12-07',
 } as const
 
 export const guideItems = [

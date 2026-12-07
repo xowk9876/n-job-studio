@@ -19,6 +19,7 @@ export function mergeStoredInputs<T extends object>(persisted: unknown, current:
   const result = { ...current }
   const ranges: Record<string, [number, number]> = {
     annualRate: [0, MAX_RATE], conversionRate: [0.001, MAX_RATE],
+    dsrStress: [0, 3],
     years: [1, 50], months: [1, 600], dependents: [1, 11], children: [0, 10],
     overtimeHours: [0, 80], nightHours: [0, 40], holidayHours: [0, 248], holidayOver8Hours: [0, 248],
   }
@@ -33,7 +34,9 @@ export function mergeStoredInputs<T extends object>(persisted: unknown, current:
     if (typeof value === 'number') {
       const [min, max] = ranges[key] ?? [0, MAX_MONEY]
       if (!inRange(value, min, max)) continue
-      if (['years', 'months', 'dependents', 'children'].includes(key) && !Number.isInteger(value)) continue
+      if (key === 'dsrCap' && value !== 40 && value !== 50) continue
+      // 통화 입력은 원 단위다. 소수 금리와 근로시간은 원래 정밀도를 유지한다.
+      if (!['annualRate', 'conversionRate', 'dsrStress', 'overtimeHours', 'nightHours', 'holidayHours', 'holidayOver8Hours'].includes(key) && !Number.isSafeInteger(value)) continue
     }
     if (typeof value === 'string') {
       if (key.endsWith('Date') && value !== '' && !parseCalendarDate(value)) continue

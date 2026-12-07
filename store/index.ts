@@ -85,12 +85,16 @@ export const useSalaryStore = create<SalaryStore>()(
 )
 
 // ─── 대출 계산기 ───────────────────────────────────────────────────────────
-import type { RepaymentType } from '@/lib/mortgage'
+import { STRESS_DSR_RATES, type RepaymentType } from '@/lib/mortgage'
 interface MortgageStore {
   principal: number
   annualRate: number
   years: number
   type: RepaymentType
+  dsrIncome: number
+  dsrExistingDebt: number
+  dsrCap: number
+  dsrStress: number
   set: (v: Partial<Omit<MortgageStore, 'set'>>) => void
 }
 export const useMortgageStore = create<MortgageStore>()(
@@ -100,6 +104,10 @@ export const useMortgageStore = create<MortgageStore>()(
       annualRate: 3.5,
       years: 30,
       type: 'equal-payment' as RepaymentType,
+      dsrIncome: 60_000_000,
+      dsrExistingDebt: 0,
+      dsrCap: 40,
+      dsrStress: STRESS_DSR_RATES.metroMortgage as number,
       set: (v) => set((s) => ({ ...s, ...v })),
     }),
     {
@@ -119,6 +127,7 @@ interface SeveranceStore {
   annualLeavePay: number
   startDate: string
   endDate: string
+  endDateCleared: boolean
   regularHourlyWage: number  // 통상시급 (선택, 0이면 미적용)
   set: (v: Partial<Omit<SeveranceStore, 'set'>>) => void
 }
@@ -129,8 +138,9 @@ export const useSeveranceStore = create<SeveranceStore>()(
       annualBonus: 0,
       annualLeavePay: 0,
       startDate: '2020-01-01',
-      // 저장값 복원이 끝난 뒤 빈 값에만 오늘 날짜를 채운다.
+      // 자동 날짜는 고정 저장하지 않는다. 직접 삭제한 날짜만 빈칸으로 복원한다.
       endDate: '',
+      endDateCleared: false,
       regularHourlyWage: 0,
       set: (v) => set((s) => ({ ...s, ...v })),
     }),
@@ -149,6 +159,7 @@ import type { SavingsType, InterestType } from '@/lib/savings'
 interface SavingsStore {
   type: SavingsType
   amount: number
+  otherProductAmount: number
   annualRate: number
   months: number
   interestType: InterestType
@@ -159,10 +170,14 @@ export const useSavingsStore = create<SavingsStore>()(
     (set) => ({
       type: 'savings' as SavingsType,
       amount: 500_000,
+      otherProductAmount: 500_000,
       annualRate: 3.5,
       months: 12,
       interestType: 'simple' as InterestType,
-      set: (v) => set((s) => ({ ...s, ...v })),
+      // 현재 상품의 amount는 기존 저장값을 그대로 사용한다. 상품 전환 시에만 두 금액을 바꾼다.
+      set: (v) => set(s => v.type && v.type !== s.type
+        ? { ...v, amount: v.amount ?? s.otherProductAmount, otherProductAmount: s.amount }
+        : v),
     }),
     {
       name: 'mf-savings',

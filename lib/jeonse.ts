@@ -83,6 +83,19 @@ function buildRisk(deposit: number, marketPrice?: number): JeonseRisk | undefine
   }
 }
 
+function compareCosts(direction: ConversionDirection, difference: number, annualRent: number, rate: number): string {
+  if (difference === 0 && annualRent === 0) {
+    return direction === 'jeonse-to-wolse'
+      ? '두 보증금이 같아 추가 월세와 보증금 차액의 기회비용은 모두 0원입니다.'
+      : '현재 월세가 0원이므로 전세로 바꿀 때 추가할 보증금과 절감할 월세는 모두 0원입니다.'
+  }
+  if (rate === OPPORTUNITY_RATE) return '입력한 전환율과 비교 금리가 같아 반올림 전 월세와 보증금 차액의 기회비용이 같습니다.'
+  const opportunityCost = Math.round(difference * OPPORTUNITY_RATE / 100)
+  if (annualRent === opportunityCost) return `연간 월세와 보증금 차액의 기회비용이 모두 ${annualRent.toLocaleString('ko-KR')}원입니다.`
+  const cheaper = annualRent < opportunityCost ? '월세' : '전세'
+  return `연간 월세는 ${annualRent.toLocaleString('ko-KR')}원, 보증금 차액의 기회비용은 연 ${opportunityCost.toLocaleString('ko-KR')}원(연 ${OPPORTUNITY_RATE}% 가정)입니다. 이 조건에서는 ${cheaper}의 예상 비용이 더 낮습니다.`
+}
+
 export function calcJeonse(input: JeonseInput): JeonseResult {
   const { direction, conversionRate, marketPrice } = input
 
@@ -112,18 +125,12 @@ export function calcJeonse(input: JeonseInput): JeonseResult {
     const estimatedRent = Math.round(diff * conversionRate / 1200)
     const monthlyRent = conversionRate <= DEFAULT_CONVERSION_RATE ? Math.min(estimatedRent, legalMonthlyCap) : estimatedRent
     const annualCost = monthlyRent * 12
-    const breakEvenRate = OPPORTUNITY_RATE
-
-    const suggestion = conversionRate > OPPORTUNITY_RATE
-      ? `전환율(${conversionRate}%)이 비교 가정 금리(${OPPORTUNITY_RATE}%)보다 높아 전세 유지가 유리할 수 있습니다. 보증금을 묶어두는 기회비용보다 월세 부담이 더 큽니다.`
-      : `전환율(${conversionRate}%)이 비교 가정 금리(${OPPORTUNITY_RATE}%) 이하로 낮아 월세 전환도 고려할 만합니다.`
-
     return {
       monthlyRent,
       legalMonthlyCap,
       annualCost,
-      breakEvenRate,
-      suggestion,
+      breakEvenRate: OPPORTUNITY_RATE,
+      suggestion: compareCosts(direction, diff, annualCost, conversionRate),
       risk: buildRisk(jeonseDeposit, marketPrice),
     }
   }
@@ -140,18 +147,11 @@ export function calcJeonse(input: JeonseInput): JeonseResult {
   }
   const annualCost = currentWolse * 12
 
-  const opportunityCostAnnual = additionalDeposit * (OPPORTUNITY_RATE / 100)
-  const breakEvenRate = OPPORTUNITY_RATE
-
-  const suggestion = opportunityCostAnnual < annualCost
-    ? `전세 전환 시 추가 보증금의 기회비용(연 ${Math.round(opportunityCostAnnual / 10000).toLocaleString()}만원)이 현재 월세 합계(연 ${Math.round(annualCost / 10000).toLocaleString()}만원)보다 낮아 이 가정에서는 전세 전환의 비용이 낮습니다. 실제 대출금리·세후 운용수익·보증료는 별도로 비교하세요.`
-    : `전세 전환 시 추가 보증금의 기회비용이 월세 절감액보다 클 수 있습니다. 전세 자금 대출 금리도 함께 비교해보세요.`
-
   return {
     jeonseDeposit,
     annualCost,
-    breakEvenRate,
-    suggestion,
+    breakEvenRate: OPPORTUNITY_RATE,
+    suggestion: compareCosts(direction, additionalDeposit, annualCost, conversionRate),
     risk: buildRisk(jeonseDeposit, marketPrice),
   }
 }

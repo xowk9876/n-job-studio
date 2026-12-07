@@ -8,11 +8,19 @@ const { calcSeverance } = require('../lib/severance.ts')
 const { calcSavings } = require('../lib/savings.ts')
 const { calcJeonse } = require('../lib/jeonse.ts')
 const { mergeStoredInputs, migrateSalaryInputs, parseCalendarDate } = require('../lib/input-validation.ts')
-const { parseNumericInput } = require('../lib/numeric-input.ts')
+const { numericCaretPosition, parseNumericInput } = require('../lib/numeric-input.ts')
 const salary = { annualSalary: 36_000_000, dependents: 1, children: 0, overtimeHours: 0, nightHours: 0, holidayHours: 0, mealAllowance: 0, transportAllowance: 0 }
 const retirement = { avgMonthly3: 3_500_000, annualBonus: 0, startDate: '2020-01-01', endDate: '2026-04-30' }
 const mortgage = { principal: 300_000_000, annualRate: 3.5, years: 30, type: 'equal-payment' }
 const savings = { type: 'savings', amount: 500_000, annualRate: 5, months: 12, interestType: 'simple' }
+test('천 단위 쉼표 재정렬과 양방향 삭제 후에도 같은 숫자 사이에서 편집한다', () => {
+  assert.equal(numericCaretPosition('1,2934', 4, '12,934', false), 4)
+  assert.equal(numericCaretPosition('1,2934', 4, '12934', false), 3)
+  assert.equal(numericCaretPosition('1234', 1, '1,234', false), 1)
+  assert.equal(numericCaretPosition('1234', 1, '1,234', true), 2)
+  assert.equal(numericCaretPosition('.50', 1, '0.50', false), 2)
+  assert.equal(numericCaretPosition('-8.5', 4, '8.5', false), 3)
+})
 function finiteTree(value) {
   if (typeof value === 'number') assert.ok(Number.isFinite(value))
   else if (value && typeof value === 'object') Object.values(value).forEach(finiteTree)
@@ -241,4 +249,20 @@ test('만원 금액을 1원 단위로 환산하고 원 미만과 상한 초과�
   ]) assert.equal(parseNumericInput(text, 10000), won)
   for (const text of ['0.00001', '100,000,000.0001']) assert.equal(parseNumericInput(text, 10000), null)
   assert.equal(parseNumericInput('0.1'), null)
+  assert.equal(parseNumericInput('.', 10_000), null)
+  assert.equal(parseNumericInput('.', 1, true), null)
+  assert.equal(parseNumericInput('0', 1, true), 0)
+})
+
+test('전월세에서 보증금 차액·월세가 0이거나 두 금리가 같으면 한쪽이 유리하다고 표시하지 않는다', () => {
+  const sameDeposit = calcJeonse({ direction: 'jeonse-to-wolse', jeonsDeposit: 50_000_000, wolseDeposit: 50_000_000, conversionRate: 5.25 })
+  const zeroRent = calcJeonse({ direction: 'wolse-to-jeonse', currentWolseDeposit: 50_000_000, currentWolse: 0, conversionRate: 5.25 })
+  assert.equal(sameDeposit.monthlyRent, 0)
+  assert.equal(zeroRent.jeonseDeposit, 50_000_000)
+  assert.match(sameDeposit.suggestion, /모두 0원/)
+  assert.match(zeroRent.suggestion, /모두 0원/)
+  for (const direction of ['jeonse-to-wolse', 'wolse-to-jeonse']) {
+    const r = calcJeonse({ direction, conversionRate: 3, jeonsDeposit: 100_000_000, currentWolse: 250_000 })
+    assert.match(r.suggestion, /같습니다/)
+  }
 })

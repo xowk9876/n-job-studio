@@ -1,7 +1,26 @@
 import { parseCalendarDate } from '../input-validation'
 import { isValidNumberSet } from './pattern'
 import { TOTAL_COMBINATIONS } from './stats'
-import type { LottoStats } from './types'
+import type { LottoDraw, LottoRoundResult, LottoStats } from './types'
+
+function isDraw(value: unknown): value is LottoDraw {
+  if (!value || typeof value !== 'object') return false
+  const draw = value as Partial<LottoDraw>
+  return typeof draw.round === 'number' && Number.isSafeInteger(draw.round) && draw.round > 0
+    && typeof draw.drawDate === 'string' && !!parseCalendarDate(draw.drawDate)
+    && Array.isArray(draw.numbers) && isValidNumberSet(draw.numbers)
+    && typeof draw.bonusNumber === 'number' && Number.isInteger(draw.bonusNumber)
+    && draw.bonusNumber >= 1 && draw.bonusNumber <= 45 && !draw.numbers.includes(draw.bonusNumber)
+}
+
+export function isLottoRoundResult(value: unknown): value is LottoRoundResult {
+  if (!isDraw(value)) return false
+  const draw = value as Partial<LottoRoundResult>
+  return (draw.origin === 'live' || draw.origin === 'snapshot')
+    && [draw.firstWinnerCount, draw.firstPrizeAmount, draw.totalSalesAmount].every(n =>
+      typeof n === 'number' && Number.isSafeInteger(n) && n >= 0)
+    && (draw.firstWinnerCount === 0) === (draw.firstPrizeAmount === 0)
+}
 
 /** 생성기에 필요한 API 필드를 검증한다. 잘못된 응답으로 생성 버튼이 멈추지 않게 한다. */
 export function isLottoStats(value: unknown): value is LottoStats {
@@ -17,11 +36,7 @@ export function isLottoStats(value: unknown): value is LottoStats {
     && Array.isArray(stats.recentDraws) && stats.recentDraws.length > 0
     && stats.recentDraws[0]?.round === stats.dataThrough
     && stats.recentDraws[0]?.drawDate === stats.latestDrawDate
-    && stats.recentDraws.every(draw => draw && Number.isInteger(draw.round) && draw.round > 0
-      && draw.round <= stats.dataThrough && typeof draw.drawDate === 'string' && !!parseCalendarDate(draw.drawDate)
-      && Array.isArray(draw.numbers) && isValidNumberSet(draw.numbers)
-      && Number.isInteger(draw.bonusNumber) && draw.bonusNumber >= 1 && draw.bonusNumber <= 45
-      && !draw.numbers.includes(draw.bonusNumber))
+    && stats.recentDraws.every(draw => isDraw(draw) && draw.round <= stats.dataThrough)
     && Array.isArray(stats.numbers) && stats.numbers.length === 45
     && stats.numbers.every((stat, i) => stat && stat.number === i + 1
       && [stat.count, stat.recentCount, stat.gap].every(n => Number.isSafeInteger(n) && n >= 0))

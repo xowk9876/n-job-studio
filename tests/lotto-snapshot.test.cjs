@@ -42,3 +42,17 @@ test('committed fallback history contains every draw with valid dates, numbers a
   }
   assert.equal(snapshot.draws.at(-1)[1], snapshot.latestDrawDate)
 })
+
+test('로또 첫 화면은 최신 저장 회차를 표시하고, 불완전한 실시간 응답은 거른다', () => {
+  const React = require('react')
+  const { renderToStaticMarkup } = require('react-dom/server')
+  const { isLottoRoundResult } = require('../lib/lotto/stats-client')
+  const { getSnapshotRound, SNAPSHOT_LATEST_ROUND } = require('../lib/lotto/history')
+  const LottoPage = require('../app/lotto/page.tsx').default
+  const last = getSnapshotRound(SNAPSHOT_LATEST_ROUND)
+  assert.equal(isLottoRoundResult(last), true)
+  assert.match(renderToStaticMarkup(React.createElement(LottoPage)), new RegExp(SNAPSHOT_LATEST_ROUND + '회 당첨번호'))
+  for (const bad of [null, {}, { ...last, firstPrizeAmount: null }, { ...last, numbers: [1, 2] }, { ...last, bonusNumber: last.numbers[0] }]) {
+    assert.equal(isLottoRoundResult(bad), false)
+  }
+})
