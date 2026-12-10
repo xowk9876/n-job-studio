@@ -80,8 +80,8 @@ export default function StockPage() {
     <div className="calc-page">
       <header>
         <h1 className="font-display text-[22px] font-bold tracking-tight md:text-[26px]">주식 손익 계산기</h1>
-        <p className="mt-1 text-sm text-[color:var(--sub)]">투자한 금액이 얼마나 늘거나 줄었는지 원화로 확인하세요.</p>
-        <Link href="/guide/stock-profit-guide" className="mt-2 inline-block text-sm text-[color:var(--brand)] underline underline-offset-4">계산기 사용법과 예시</Link>
+        <p className="mt-1 text-sm text-[color:var(--sub)]">평균 매수가와 현재가 또는 등락률을 넣으면 수익률과 평가손익을 계산합니다. 손실이 났을 때는 현재가에서 몇 % 올라야 원금을 회복하는지도 볼 수 있어요.</p>
+        <Link href="/guide/stock-profit-guide" className="mt-2 inline-block text-sm text-[color:var(--brand)] underline underline-offset-4">100만원 투자 예시로 손익과 회복률 이해하기</Link>
       </header>
       <section className="glass-card grid gap-4" aria-label="종목 입력">
         <Choice title="계산 방식" name="stock-mode" options={[[ 'price', '주가로 계산' ], [ 'rate', '등락률로 계산' ]]}

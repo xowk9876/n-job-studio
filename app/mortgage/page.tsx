@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { useMortgageStore } from '@/store'
 import { usePersistRehydrate } from '@/hooks/usePersistRehydrate'
 import { calcMortgage, calcDsrLimit, RepaymentType } from '@/lib/mortgage'
+import { MAX_RATE } from '@/lib/input-validation'
 import { ChevronDown, ShieldCheck } from 'lucide-react'
 import NumericInput, { InputCorrection, useNumericInputErrors } from '@/components/ui/NumericInput'
 import { FAQSection, TipsSection, OfficialSourcesSection, RelatedLinks } from '@/components/ui/PageContent'
@@ -40,6 +41,12 @@ export default function MortgagePage() {
   const r = useMemo(() => calcMortgage({ principal, annualRate, years, type }), [principal, annualRate, years, type])
   const first = r.schedule[0]
   const last = r.schedule.at(-1)
+  const comparisonRate = annualRate + 0.5
+  const higherRate = useMemo(() => (
+    !invalid && first && comparisonRate <= MAX_RATE
+      ? calcMortgage({ principal, annualRate: comparisonRate, years, type })
+      : null
+  ), [invalid, first, comparisonRate, principal, years, type])
   const dsr = useMemo(() => calcDsrLimit({
     annualIncome: dsrIncome,
     existingDebtMonthlyPmt: dsrExistingDebt,
@@ -54,7 +61,8 @@ export default function MortgagePage() {
       {!invalid && r.error && <p role="alert" className="glass-card text-[color:var(--danger)]">{r.error}</p>}
       <div>
         <h1 className="font-display text-[22px] md:text-[26px] font-bold tracking-tight text-white">주택담보대출 원리금 계산기</h1>
-        <p className="text-[12.5px] text-[color:var(--sub)] mt-1">주담대 금액과 금리, 기간을 입력하면 첫 달에 갚을 원금과 이자, 마지막 달 납입액을 확인할 수 있어요.</p>
+        <p className="text-[12.5px] text-[color:var(--sub)] mt-1">주담대 금액과 금리, 기간을 입력해 첫 달 원금과 이자, 마지막 달 납입액을 확인하세요.</p>
+        <a className="inline-flex min-h-11 items-center text-sm text-[color:var(--brand)] underline underline-offset-4" href="#mortgage-examples-heading">3억 대출의 세 가지 상환 방식 비교표 보기 ↓</a>
       </div>
 
       {invalid ? <InputCorrection /> : !r.error && <div className="result-card">
@@ -65,6 +73,14 @@ export default function MortgagePage() {
             <div className="flex flex-wrap justify-between gap-x-2"><dt>첫 달 원금 + 이자</dt><dd>{won(first.principal)} + {won(first.interest)}</dd></div>
             <div className="flex flex-wrap justify-between gap-x-2"><dt>마지막 달 납입액</dt><dd>{won(last.payment)}</dd></div>
           </dl>
+        )}
+        {first && higherRate?.schedule[0] && (
+          <div className="mt-3 border-t border-white/20 pt-3 text-[12px] leading-relaxed">
+            <h2 className="font-semibold">주담대 금리가 0.5%p 다르면?</h2>
+            <p>같은 금액·기간·상환 방식으로 처음부터 연 {comparisonRate.toLocaleString('ko-KR', { maximumFractionDigits: 6 })}%를 적용하면
+              첫 달 납입액은 {won(higherRate.schedule[0].payment)}입니다.
+              입력 금리 대비 전체 기간 이자 차이는 {won(higherRate.totalInterest - r.totalInterest)}입니다.</p>
+          </div>
         )}
         <div className="grid grid-cols-3 gap-2 mt-4 text-[11.5px]">
           <div className="bg-white/[0.10] rounded-lg px-2.5 py-2"><div className="opacity-70 text-[10.5px]">총 납입</div><div className="font-semibold tabular mt-0.5 [overflow-wrap:anywhere]">{won(r.totalPayment)}</div></div>

@@ -3,9 +3,9 @@ import { buildCalculatorMetadata, getGuideLinkForCalculator } from '@/lib/seo'
 
 const path = '/stock'
 const name = '주식 손익 계산기'
-const description = '투자원금과 평균 매수가·현재가 또는 등락률을 입력해 종목의 수익률, 평가손익, 평가금액을 원화로 확인하세요. 하락 후 원금 회복에 필요한 상승률도 계산합니다.'
+const description = '평균 매수가와 현재가로 주식 수익률과 원화 손익을 계산하세요. 손실이 났다면 원금을 회복하는 데 필요한 상승률도 확인할 수 있어요.'
 
-export const metadata = buildCalculatorMetadata({ path, title: name, description, ogImagePath: '/opengraph-image' })
+export const metadata = buildCalculatorMetadata({ path, title: '주식 손익 계산기 — 수익률과 원금 회복률', description, ogImagePath: '/opengraph-image' })
 
 export default function StockLayout({ children }: { children: React.ReactNode }) {
   return <>

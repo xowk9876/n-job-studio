@@ -131,8 +131,9 @@ test('변경한 계산기와 사용법의 날짜를 사이트맵과 구조화 �
   const { default: sitemap } = require('../app/sitemap')
   const { buildWebApplicationJsonLd, CONTENT_UPDATED_AT, COPY_UPDATED_AT, SALARY_GUIDE_UPDATED_AT } = require('../lib/seo')
   for (const path of ['/jeonse', '/salary', '/savings', '/severance', '/mortgage', '/lotto', '/stock']) {
-    assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2026-12-07')
-    assert.equal(buildWebApplicationJsonLd({ path, name: path, description: path }).dateModified, '2026-12-07')
+    const updated = ['/mortgage', '/stock'].includes(path) ? '2026-12-10' : '2026-12-07'
+    assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, updated)
+    assert.equal(buildWebApplicationJsonLd({ path, name: path, description: path }).dateModified, updated)
   }
   for (const path of ['/guide', '/guide/stock-profit-guide']) {
     assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2026-12-07')
