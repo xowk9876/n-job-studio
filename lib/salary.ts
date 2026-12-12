@@ -60,6 +60,8 @@ export interface SalaryResult {
   hourlyWage: number
   overtimePay: number
   nightPay: number
+  holidayBasePay: number
+  holidayExtraPay: number
   holidayPay: number
   totalAllowance: number
   taxExempt: number
@@ -98,7 +100,7 @@ export function calcSalary(input: SalaryInput): SalaryResult {
     return {
       error: valid ? undefined : '연봉·가족 수·수당 입력 범위를 확인해주세요.',
       monthlyGross: 0, monthlyNet: 0, annualNet: 0, hourlyWage: 0,
-      overtimePay: 0, nightPay: 0, holidayPay: 0, totalAllowance: 0,
+      overtimePay: 0, nightPay: 0, holidayBasePay: 0, holidayExtraPay: 0, holidayPay: 0, totalAllowance: 0,
       taxExempt: 0, taxableMonthly: 0,
       pension: 0, health: 0, care: 0, employment: 0,
       incomeTax: 0, localTax: 0, totalDeduction: 0,
@@ -111,12 +113,13 @@ export function calcSalary(input: SalaryInput): SalaryResult {
   const hourlyWage = monthlyBase / MONTHLY_WORK_HOURS
 
   // ── 수당 계산 (근로기준법 §56) ──
-  const overtimePay = Math.round(hourlyWage * OVERTIME_RATE * overtimeHours)
-  const nightPay = Math.round(hourlyWage * NIGHT_RATE * nightHours)
-  const holidayPay = Math.round(
-    hourlyWage * HOLIDAY_RATE * holidayHours +
-    hourlyWage * HOLIDAY_OVER8_RATE * holidayOver8Hours
-  )
+  // 월 기준액에 가산율과 시간을 먼저 곱한 뒤 209로 나눠 항목별로 원 단위 반올림한다.
+  const allowance = (rate: number, hours: number) => Math.round(monthlyBase * rate * hours / MONTHLY_WORK_HOURS)
+  const overtimePay = allowance(OVERTIME_RATE, overtimeHours)
+  const nightPay = allowance(NIGHT_RATE, nightHours)
+  const holidayBasePay = allowance(HOLIDAY_RATE, holidayHours)
+  const holidayExtraPay = allowance(HOLIDAY_OVER8_RATE, holidayOver8Hours)
+  const holidayPay = holidayBasePay + holidayExtraPay
   const totalAllowance = overtimePay + nightPay + holidayPay
 
   // ── 총 월급여 ──
@@ -159,6 +162,8 @@ export function calcSalary(input: SalaryInput): SalaryResult {
     hourlyWage,
     overtimePay,
     nightPay,
+    holidayBasePay,
+    holidayExtraPay,
     holidayPay,
     totalAllowance,
     taxExempt,

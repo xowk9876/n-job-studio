@@ -5,6 +5,7 @@
 // ────────────────────────────────────────────────────────────────────────────
 
 import { inRange, MAX_RATE } from './input-validation'
+import { monthlyRateRatio } from './money-math'
 
 // ISA 일반형 비과세 한도 (조특법 §91의18 현행)
 // 일반형 200만원 / 서민형·농어민형 400만원 — 여기서는 일반형 기준
@@ -46,10 +47,7 @@ export interface SavingsResult {
 // 입력한 십진 금리를 분수로 유지해 정수 경계에서 이자가 1원 잘리는 오차를 막는다.
 function grossInterestInWon({ type, amount, annualRate, months, interestType }: SavingsInput): bigint {
   if (amount === 0 || annualRate <= Number.EPSILON) return BigInt(0) // 지원 금액·기간에서는 1원 미만
-  const [mantissa, exponent = '0'] = String(annualRate).split('e')
-  const [whole, fraction = ''] = mantissa.split('.')
-  const numerator = BigInt(whole + fraction)
-  const denominator = BigInt(1200) * BigInt(10) ** BigInt(fraction.length - Number(exponent))
+  const { numerator, denominator } = monthlyRateRatio(annualRate)
   const payment = BigInt(amount)
   if (interestType === 'simple') {
     const interestMonths = type === 'deposit' ? months : months * (months + 1) / 2

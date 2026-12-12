@@ -3,6 +3,7 @@
 // ────────────────────────────────────────────────────────────────────────────
 
 import { annuityFactor, inRange, MAX_RATE } from './input-validation'
+import { addRates, monthlyRateRatio, roundRatio } from './money-math'
 
 export type RepaymentType = 'equal-payment' | 'equal-principal' | 'bullet'
 
@@ -44,9 +45,11 @@ export function calcMortgage(input: MortgageInput): MortgageResult {
     return { monthlyPayment: 0, totalPayment: 0, totalInterest: 0, interestRatio: 0, schedule }
   }
 
+  const { numerator, denominator } = monthlyRateRatio(annualRate)
+  const interestInWon = (balance: number) => Number(roundRatio(BigInt(balance) * numerator, denominator))
   if (type === 'bullet') {
     // 만기일시상환
-    const monthlyInterest = Math.round(principal * annualRate / 1200)
+    const monthlyInterest = interestInWon(principal)
     let totalInterest = 0
     for (let m = 1; m <= totalMonths; m++) {
       const interest = monthlyInterest
@@ -76,7 +79,7 @@ export function calcMortgage(input: MortgageInput): MortgageResult {
   let remaining = principal
   let totalInterest = 0
   for (let month = 1; month <= totalMonths; month++) {
-    const interest = Math.round(remaining * annualRate / 1200)
+    const interest = interestInWon(remaining)
     const nextBalance = Math.round(principal * annuityFactor(balanceRate, totalMonths - month) / fullFactor)
     const principalPaid = remaining - nextBalance
     schedule.push({ month, payment: principalPaid + interest, principal: principalPaid, interest, remaining: nextBalance })
@@ -161,7 +164,7 @@ export function calcDsrLimit(input: DsrInput): DsrResult {
   const maxMonthlyPmt = Math.max(0, Math.floor(monthlyCap - existingDebtMonthlyPmt))
 
   // 스트레스 가산금리 적용한 원리금균등 역산
-  const stressedRate = annualRate + stressBps
+  const stressedRate = addRates(annualRate, stressBps)
   const monthlyRate = stressedRate / 1200
   const n = years * 12
 

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 
-import { fetchRound } from '@/lib/lotto/dhlottery'
+import { fetchCurrentRound, fetchRound } from '@/lib/lotto/dhlottery'
 import { getSnapshotRound, SNAPSHOT_LATEST_ROUND } from '@/lib/lotto/history'
 import { checkRateLimit, getClientKey } from '@/lib/lotto/rate-limit'
 import { fromIsoDate, FIRST_DRAW_DATE, roundOnOrBefore } from '@/lib/lotto/schedule'
@@ -48,6 +48,17 @@ export async function GET(request: Request) {
     round = roundOnOrBefore(date)
     if (round < 1) return badRequest(`제1회 추첨일(${FIRST_DRAW_DATE}) 이후 날짜를 선택해 주세요.`)
     matchedFromDate = true
+
+    // 토요일 당일은 발표 전후로 같은 날짜에 해당하는 회차가 바뀐다.
+    // 직전 결과가 발표 이후에도 CDN에 남지 않게 한다.
+    const todayKst = new Date(Date.now() + 9 * 60 * 60_000).toISOString().slice(0, 10)
+    if (dateParam === todayKst && date.getDay() === 6) {
+      const live = await fetchCurrentRound(SNAPSHOT_LATEST_ROUND, false)
+      const latest = live && live.round >= SNAPSHOT_LATEST_ROUND ? live : getSnapshotRound(SNAPSHOT_LATEST_ROUND)
+      if (latest && (latest.round === round || latest.round === round - 1)) {
+        return NextResponse.json({ ...latest, matchedFromDate }, { headers: { 'Cache-Control': 'no-store' } })
+      }
+    }
   } else if (roundParam) {
     if (!/^\d{1,5}$/.test(roundParam)) return badRequest('회차는 1 이상의 정수로 입력해 주세요.')
     round = Number(roundParam)

@@ -5,6 +5,7 @@ import { useMortgageStore } from '@/store'
 import { usePersistRehydrate } from '@/hooks/usePersistRehydrate'
 import { calcMortgage, calcDsrLimit, RepaymentType } from '@/lib/mortgage'
 import { MAX_RATE } from '@/lib/input-validation'
+import { addRates } from '@/lib/money-math'
 import { ChevronDown, ShieldCheck } from 'lucide-react'
 import NumericInput, { InputCorrection, useNumericInputErrors } from '@/components/ui/NumericInput'
 import { FAQSection, TipsSection, OfficialSourcesSection, RelatedLinks } from '@/components/ui/PageContent'
@@ -41,7 +42,7 @@ export default function MortgagePage() {
   const r = useMemo(() => calcMortgage({ principal, annualRate, years, type }), [principal, annualRate, years, type])
   const first = r.schedule[0]
   const last = r.schedule.at(-1)
-  const comparisonRate = annualRate + 0.5
+  const comparisonRate = addRates(annualRate, 0.5)
   const higherRate = useMemo(() => (
     !invalid && first && comparisonRate <= MAX_RATE
       ? calcMortgage({ principal, annualRate: comparisonRate, years, type })
@@ -199,7 +200,7 @@ export default function MortgagePage() {
             </div>
             {dsrInvalid ? <InputCorrection /> : dsr.error ? <p role="alert" className="text-sm text-[color:var(--danger)]">{dsrIncome === 0 ? '연 소득을 입력하면 대출 한도를 계산합니다.' : dsr.error}</p> : (
               <div className="rounded-lg bg-white/[0.05] px-3 py-2.5 grid grid-cols-2 gap-2 text-[11.5px]">
-                <div><div className="text-white/50 text-[10.5px]">적용 금리 (스트레스 후)</div><div className="font-bold text-white tabular mt-0.5">{dsr.stressedRate.toFixed(2)}%</div></div>
+                <div><div className="text-white/50 text-[10.5px]">적용 금리 (스트레스 후)</div><div className="font-bold text-white tabular mt-0.5">{dsr.stressedRate.toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 6 })}%</div></div>
                 <div><div className="text-white/50 text-[10.5px]">월 상환 한도</div><div className="font-bold text-[color:var(--brand)] tabular mt-0.5">{won(dsr.maxMonthlyPmt)}</div></div>
                 <div><div className="text-white/50 text-[10.5px]">신규 원금 한도 (가정)</div><div className="font-bold text-emerald-300 tabular mt-0.5">{won(dsr.maxPrincipal)}</div></div>
                 <div><div className="text-white/50 text-[10.5px]">기존부채 DSR 점유</div><div className="font-bold text-white/80 tabular mt-0.5">{dsr.utilization.toFixed(1)}%</div></div>
