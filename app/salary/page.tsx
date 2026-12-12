@@ -123,8 +123,8 @@ export default function SalaryPage() {
             {[
               { id: 'salary-overtime', label: '연장근로 (×1.5)', val: s.overtimeHours, pay: r.overtimePay, max: 80, onChange: (v:number) => s.set({ overtimeHours: v }) },
               { id: 'salary-night', label: '야간근로 (22~06시, +0.5)', val: s.nightHours, pay: r.nightPay, max: 40, onChange: (v:number) => s.set({ nightHours: v }) },
-              { id: 'salary-holiday', label: '휴일별 8시간 이내의 월 합계 (×1.5)', val: s.holidayHours, pay: Math.round(r.hourlyWage * 1.5 * s.holidayHours), max: 248, onChange: (v:number) => s.set({ holidayHours: v, holidayReviewRequired: false }) },
-              { id: 'salary-holiday-extra', label: '휴일별 8시간 초과분의 월 합계 (×2)', val: s.holidayOver8Hours, pay: Math.round(r.hourlyWage * 2 * s.holidayOver8Hours), max: 248, onChange: (v:number) => s.set({ holidayOver8Hours: v, holidayReviewRequired: false }) },
+              { id: 'salary-holiday', label: '휴일별 8시간 이내의 월 합계 (×1.5)', val: s.holidayHours, pay: r.holidayBasePay, max: 248, onChange: (v:number) => s.set({ holidayHours: v, holidayReviewRequired: false }) },
+              { id: 'salary-holiday-extra', label: '휴일별 8시간 초과분의 월 합계 (×2)', val: s.holidayOver8Hours, pay: r.holidayExtraPay, max: 248, onChange: (v:number) => s.set({ holidayOver8Hours: v, holidayReviewRequired: false }) },
             ].map(row => (
               <div key={row.id}>
                 <div className="flex justify-between mb-1.5">

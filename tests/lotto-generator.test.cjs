@@ -216,6 +216,26 @@ test('draw results and generator both recheck stale data after a new draw', asyn
   assert.deepEqual(calls, [300, 0, 300, 0, 300, 300])
 })
 
+test('토요일 날짜 조회는 한국 시각으로 공식 발표 전에는 직전 회차, 발표 뒤에는 새 회차를 반환한다', async t => {
+  const { GET } = require('../app/api/lotto/round/route.ts')
+  const last = SNAPSHOT_DRAWS.at(-1)
+  const date = new Date(Date.parse(last.drawDate) + 7 * 86400000).toISOString().slice(0, 10)
+  const next = { ...last, round: last.round + 1, drawDate: date }
+  const url = 'https://moneyfit.example/api/lotto/round?date=' + date
+  let published = last
+  let now = Date.parse(date + 'T00:01:00+09:00')
+  t.mock.method(Date, 'now', () => now)
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ data: { list: [officialDraw(published)] } }))
+  for (const [hour, result] of [['00:01', last], ['20:36', last], ['21:15', next]]) {
+    now = Date.parse(date + 'T' + hour + ':00+09:00')
+    published = result
+    const response = await GET(new Request(url))
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    assert.deepEqual(await response.json(), { ...result, origin: 'live', matchedFromDate: true })
+  }
+})
+
 test('an unpublished round cannot cache an empty upstream result for the whole next day', async t => {
   const { GET } = require('../app/api/lotto/round/route.ts')
   const latest = SNAPSHOT_DRAWS.at(-1)

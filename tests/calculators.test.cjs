@@ -13,6 +13,39 @@ const salary = { annualSalary: 36_000_000, dependents: 1, children: 0, overtimeH
 const retirement = { avgMonthly3: 3_500_000, annualBonus: 0, startDate: '2020-01-01', endDate: '2026-04-30' }
 const mortgage = { principal: 300_000_000, annualRate: 3.5, years: 30, type: 'equal-payment' }
 const savings = { type: 'savings', amount: 500_000, annualRate: 5, months: 12, interestType: 'simple' }
+test('연장수당은 0.5원을 올리고 휴일수당은 화면에 표시한 두 구간의 합과 일치한다', () => {
+  const overtime = calcSalary({ ...salary, annualSalary: 30_140_000, overtimeHours: 11 })
+  assert.equal(overtime.overtimePay, 198_290)
+  const holiday = calcSalary({ ...salary, annualSalary: 33_000_000, holidayHours: 8, holidayOver8Hours: 2 })
+  assert.equal(holiday.holidayBasePay, 157_895)
+  assert.equal(holiday.holidayExtraPay, 52_632)
+  assert.equal(holiday.holidayPay, 210_527)
+  assert.equal(holiday.totalAllowance, holiday.holidayBasePay + holiday.holidayExtraPay)
+  assert.equal(holiday.monthlyGross, 2_750_000 + holiday.totalAllowance)
+})
+test('대출 3개 상환 방식에서 월 이자 335,033.5원을 335,034원으로 반올림한다', () => {
+  for (const type of ['bullet', 'equal-principal', 'equal-payment']) {
+    const loan = calcMortgage({ ...mortgage, type, principal: 100_010_000, annualRate: 4.02 })
+    assert.equal(loan.schedule[0].interest, 335_034)
+    if (type === 'bullet') assert.equal(loan.totalInterest, 120_612_240)
+  }
+  assert.equal(calcMortgage({ ...mortgage, annualRate: 4.01999999, principal: 100_010_000 }).schedule[0].interest, 335_033)
+  assert.equal(calcMortgage({ ...mortgage, annualRate: 1e-7, principal: 6_000_000_000 }).schedule[0].interest, 1)
+})
+test('비교 금리와 스트레스 금리를 합산할 때 소수점 아래의 오차를 이자로 넘기지 않는다', () => {
+  const { addRates } = require('../lib/money-math.ts')
+  const rate = addRates(3.53, 0.5)
+  assert.equal(rate, 4.03)
+  assert.equal(calcMortgage({ ...mortgage, principal: 100_020_000, annualRate: rate, type: 'bullet' }).monthlyPayment, 335_901)
+  assert.equal(addRates(1e-7, 0.5), 0.5000001)
+  assert.equal(calcDsrLimit({ annualIncome: 60_000_000, existingDebtMonthlyPmt: 0, annualRate: 3.53, years: 30, stressBps: 0.5, dsrCap: 40 }).stressedRate, 4.03)
+})
+test('전월세 양방향 환산은 정확히 0.5원이면 올리고 법정 상한을 넘기지 않는다', () => {
+  assert.equal(calcJeonse({ direction: 'jeonse-to-wolse', jeonsDeposit: 100_010_000, conversionRate: 4.02 }).monthlyRent, 335_034)
+  assert.equal(calcJeonse({ direction: 'wolse-to-jeonse', currentWolse: 100_011, conversionRate: 4.352 }).jeonseDeposit, 27_576_563)
+  assert.equal(calcJeonse({ direction: 'jeonse-to-wolse', jeonsDeposit: 100_000_200, conversionRate: 5.25 }).monthlyRent, 437_500)
+  assert.ok(calcJeonse({ direction: 'jeonse-to-wolse', jeonsDeposit: 1.5, conversionRate: 5 }).error)
+})
 test('천 단위 쉼표 재정렬과 양방향 삭제 후에도 같은 숫자 사이에서 편집한다', () => {
   assert.equal(numericCaretPosition('1,2934', 4, '12,934', false), 4)
   assert.equal(numericCaretPosition('1,2934', 4, '12934', false), 3)

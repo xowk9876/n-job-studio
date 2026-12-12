@@ -5,6 +5,7 @@
 // ────────────────────────────────────────────────────────────────────────────
 
 import { inRange, MAX_RATE } from './input-validation'
+import { monthlyRateRatio, roundRatio } from './money-math'
 
 export const BASE_RATE_EFFECTIVE_DATE = '2026년 11월 26일'
 export const DEFAULT_BASE_RATE = 3.25
@@ -101,7 +102,7 @@ export function calcJeonse(input: JeonseInput): JeonseResult {
 
   // 0 또는 음수 전환율 가드 (Division by Zero 방지)
   if (!inRange(conversionRate, 0.001, MAX_RATE) || !['jeonse-to-wolse', 'wolse-to-jeonse'].includes(direction) ||
-      ![input.jeonsDeposit ?? 0, input.wolseDeposit ?? 0, input.currentWolse ?? 0, input.currentWolseDeposit ?? 0, marketPrice ?? 0].every(v => inRange(v))) {
+      ![input.jeonsDeposit ?? 0, input.wolseDeposit ?? 0, input.currentWolse ?? 0, input.currentWolseDeposit ?? 0, marketPrice ?? 0].every(v => inRange(v) && Number.isInteger(v))) {
     return {
       error: '금액은 0~1조원, 전환율은 0.001~100% 범위로 입력해주세요.',
       monthlyRent: direction === 'jeonse-to-wolse' ? 0 : undefined,
@@ -112,6 +113,7 @@ export function calcJeonse(input: JeonseInput): JeonseResult {
     }
   }
 
+  const { numerator, denominator } = monthlyRateRatio(conversionRate)
   if (direction === 'jeonse-to-wolse') {
     const jeonseDeposit = input.jeonsDeposit ?? 0
     const wolseDeposit = input.wolseDeposit ?? 0
@@ -121,8 +123,9 @@ export function calcJeonse(input: JeonseInput): JeonseResult {
     const diff = jeonseDeposit - wolseDeposit
 
     // 월세 = (전세 보증금 - 월세 보증금) × 전환율 / 12
-    const legalMonthlyCap = Math.floor(diff * DEFAULT_CONVERSION_RATE / 1200)
-    const estimatedRent = Math.round(diff * conversionRate / 1200)
+    const legalRate = monthlyRateRatio(DEFAULT_CONVERSION_RATE)
+    const legalMonthlyCap = Number(BigInt(diff) * legalRate.numerator / legalRate.denominator)
+    const estimatedRent = Number(roundRatio(BigInt(diff) * numerator, denominator))
     const monthlyRent = conversionRate <= DEFAULT_CONVERSION_RATE ? Math.min(estimatedRent, legalMonthlyCap) : estimatedRent
     const annualCost = monthlyRent * 12
     return {
@@ -140,7 +143,7 @@ export function calcJeonse(input: JeonseInput): JeonseResult {
   const currentWolseDeposit = input.currentWolseDeposit ?? 0
 
   // 전세 보증금 = 월세 보증금 + (월세 × 12 / 전환율)
-  const additionalDeposit = Math.round(currentWolse * 1200 / conversionRate)
+  const additionalDeposit = Number(roundRatio(BigInt(currentWolse) * denominator, numerator))
   const jeonseDeposit = currentWolseDeposit + additionalDeposit
   if (!Number.isSafeInteger(jeonseDeposit)) {
     return { error: '계산 결과가 지원 범위를 넘습니다. 금액·전환율을 확인해주세요.', jeonseDeposit: 0, annualCost: 0, breakEvenRate: OPPORTUNITY_RATE, suggestion: '입력을 확인해주세요.' }

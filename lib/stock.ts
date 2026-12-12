@@ -1,4 +1,5 @@
 import { MAX_MONEY } from './input-validation'
+import { roundRatio } from './money-math'
 import { parseNumericInput } from './numeric-input'
 
 export type StockDraft = {
@@ -48,11 +49,6 @@ type StockEvaluation = {
   errors: Partial<Record<StockField, string>>
   rangeError?: string
   result?: StockResult
-}
-
-/** 음수가 아닌 분수를 가장 가까운 정수로 반올림한다. 정확히 절반이면 올린다. */
-function roundRatio(numerator: bigint, denominator: bigint) {
-  return (numerator + denominator / BigInt(2)) / denominator
 }
 
 function formatPercent(change: number, basis: number): string {

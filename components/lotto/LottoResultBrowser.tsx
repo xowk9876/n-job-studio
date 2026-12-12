@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Search } from 'lucide-react'
 
-import { fromIsoDate, parseRoundInput } from '@/lib/lotto/schedule'
+import { fromIsoDate, nextRegularDraw, parseRoundInput } from '@/lib/lotto/schedule'
 import { isLottoRoundResult } from '@/lib/lotto/stats-client'
 import type { LottoRoundResult } from '@/lib/lotto/types'
 
@@ -40,6 +40,7 @@ const NAV_BUTTON =
   'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[color:var(--line-strong)] bg-[color:var(--surface)] text-[color:var(--ink-2)] transition-colors hover:border-[color:var(--brand)]/50 hover:text-[color:var(--brand)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand)]/40 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[color:var(--line-strong)] disabled:hover:text-[color:var(--ink-2)]'
 
 type Status = 'loading' | 'ready' | 'error'
+const RECHECK_MS = 5 * 60_000
 
 export default function LottoResultBrowser({ snapshot }: { snapshot: LottoRoundResult | null }) {
   const [latestRound, setLatestRound] = useState<number | null>(snapshot?.round ?? null)
@@ -52,10 +53,17 @@ export default function LottoResultBrowser({ snapshot }: { snapshot: LottoRoundR
   // 빠른 연속 클릭 시 늦게 도착한 이전 응답이 화면을 덮어쓰지 않도록 요청 순번을 비교한다
   const requestIdRef = useRef(0)
   const newestResultRef = useRef<LottoRoundResult | null>(snapshot)
+  const lastLatestAttempt = useRef(0)
   const inputRevision = useRef(0)
   const lifetime = useRef<AbortController | null>(null)
 
-  const load = useCallback(async (url: string, latest = false, requestedRound?: number) => {
+  const load = useCallback(async (source: 'initial' | 'manual' | 'background', requestedRound?: number) => {
+    const background = source === 'background'
+    const latest = requestedRound === undefined
+    const url = latest
+      ? source === 'manual' ? '/api/lotto/latest?refresh=1' : '/api/lotto/latest'
+      : `/api/lotto/round?round=${requestedRound}`
+    if (latest) lastLatestAttempt.current = Date.now()
     const requestId = ++requestIdRef.current
     const revision = inputRevision.current
     const signal = lifetime.current?.signal
@@ -63,7 +71,8 @@ export default function LottoResultBrowser({ snapshot }: { snapshot: LottoRoundR
     const request = new AbortController()
     const abort = () => request.abort()
     signal?.addEventListener('abort', abort, { once: true })
-    const timeout = window.setTimeout(abort, 12_000)
+    // 최신 조회는 서버에서 최대 6초씩 두 번 요청할 수 있으므로 응답 전송 시간도 확보한다.
+    const timeout = window.setTimeout(abort, latest ? 16_000 : 12_000)
     try {
       const response = await fetch(url, { cache: latest ? 'no-store' : 'default', signal: request.signal })
       const payload: unknown = await response.json().catch(() => null)
@@ -87,13 +96,17 @@ export default function LottoResultBrowser({ snapshot }: { snapshot: LottoRoundR
       const shown = older ? known : payload
       setResult(shown)
       setStatus('ready')
-      if (inputRevision.current === revision) setRoundInput(String(shown.round))
+      if (inputRevision.current === revision) {
+        // 재조회 전부터 작성 중이던 회차도 보존한다.
+        setRoundInput(value => background && value !== String(known?.round ?? '') ? value : String(shown.round))
+        if (background) setError(null)
+      }
       if (older) {
         setLatestVerified(false)
         setError(`최신 조회가 지연되어 마지막으로 확인한 ${shown.round}회를 표시합니다.`)
       }
     } catch (reason) {
-      if (signal?.aborted || requestId !== requestIdRef.current) return
+      if (signal?.aborted || requestId !== requestIdRef.current || background) return
       setStatus('error')
       const message = reason instanceof Error && !(reason instanceof TypeError) ? reason.message : '당첨번호를 불러오지 못했습니다. 다시 시도해 주세요.'
       setError(request.signal.aborted ? '당첨번호 조회 시간이 초과됐습니다. 다시 시도해 주세요.' : message)
@@ -106,15 +119,14 @@ export default function LottoResultBrowser({ snapshot }: { snapshot: LottoRoundR
   const loadRound = (round?: number) => {
     setStatus('loading')
     setError(null)
-    if (round === undefined) void load('/api/lotto/latest?refresh=1', true)
-    else void load(`/api/lotto/round?round=${round}`, false, round)
+    void load('manual', round)
   }
 
   useEffect(() => {
     const controller = new AbortController()
     lifetime.current = controller
     queueMicrotask(() => {
-      if (!controller.signal.aborted) void load('/api/lotto/latest', true)
+      if (!controller.signal.aborted) void load('initial')
     })
     return () => controller.abort()
   }, [load])
@@ -124,6 +136,28 @@ export default function LottoResultBrowser({ snapshot }: { snapshot: LottoRoundR
   const canGoNext = currentRound !== null && (!latestVerified || (latestRound !== null && currentRound < latestRound))
   const isLatest = currentRound !== null && currentRound === latestRound
 
+  useEffect(() => {
+    if (status === 'loading' || (currentRound !== null && !isLatest)) return
+    const recheck = () => {
+      const now = Date.now()
+      if (document.visibilityState !== 'visible' || now - lastLatestAttempt.current < RECHECK_MS) return
+      const known = newestResultRef.current
+      // 방송 시각은 조회 시점에만 사용한다. 회차와 당첨번호는 공식 응답으로만 갱신한다.
+      if (known?.origin === 'live' && known.round >= nextRegularDraw(now).round - 1) return
+      void load('background')
+    }
+    const timer = window.setInterval(recheck, RECHECK_MS)
+    document.addEventListener('visibilitychange', recheck)
+    window.addEventListener('online', recheck)
+    window.addEventListener('focus', recheck)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', recheck)
+      window.removeEventListener('online', recheck)
+      window.removeEventListener('focus', recheck)
+    }
+  }, [currentRound, isLatest, status, load])
+
   const handleRoundSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const parsed = parseRoundInput(roundInput)
@@ -132,7 +166,7 @@ export default function LottoResultBrowser({ snapshot }: { snapshot: LottoRoundR
       setError('회차는 1~99,999 사이의 정수로 입력해 주세요.')
       return
     }
-    if (latestVerified && latestRound !== null && parsed > latestRound) {
+    if (latestVerified && latestRound !== null && parsed > latestRound && parsed >= nextRegularDraw(Date.now()).round) {
       setError(`최신 추첨은 ${latestRound}회입니다.`)
       return
     }
