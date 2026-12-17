@@ -26,7 +26,7 @@ export default function HomeGuideHub() {
             </div>
             <div className="home-guide-hub__copy">
               <p className="home-guide-hub__title">계산 기준과 적용 조건</p>
-              <p className="home-guide-hub__subtitle">주제별 가이드 {count}편</p>
+              <p className="home-guide-hub__subtitle">총 {count}편</p>
             </div>
           </div>
 

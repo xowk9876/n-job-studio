@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { useSavingsStore } from '@/store'
 import { usePersistRehydrate } from '@/hooks/usePersistRehydrate'
 import { calcSavings, SavingsType, InterestType } from '@/lib/savings'
+import { formatPercent } from '@/lib/money-math'
 import NumericInput, { InputCorrection, useNumericInputErrors } from '@/components/ui/NumericInput'
 import { FAQSection, ExamplesSection, TipsSection, OfficialSourcesSection, RelatedLinks } from '@/components/ui/PageContent'
 import { getCalculatorLinks } from '@/lib/seo'
@@ -112,7 +113,7 @@ export default function SavingsPage() {
             <div className="flex justify-between py-1.5 border-b border-white/8"><span className="text-white/60">세전 이자</span><span className="font-semibold text-white tabular">{won(r.grossInterest)}</span></div>
             <div className="flex justify-between py-1.5 border-b border-white/8"><span className="text-white/60">세금 (지방세 포함 15.4%)</span><span className="font-semibold text-rose-300 tabular">−{won(r.taxAmount)}</span></div>
             <div className="flex justify-between py-1.5 border-b border-white/8"><span className="text-white/60">세후 이자</span><span className="font-semibold text-emerald-300 tabular">{won(r.netInterest)}</span></div>
-            <div className="flex justify-between py-1.5"><span className="text-white/60">원금 합계 대비 세후 연환산 수익률</span><span className="font-semibold text-[color:var(--brand)] tabular">{r.effectiveRate.toFixed(2)}%</span></div>
+            <div className="flex justify-between py-1.5"><span className="text-white/60">원금 합계 대비 세후 연환산 수익률</span><span className="font-semibold text-[color:var(--brand)] tabular">{formatPercent(r.netInterest, r.principal, 2, months)}%</span></div>
           </div>
         </div>
 

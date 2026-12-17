@@ -5,7 +5,7 @@
 ## 배포 전 확인
 
 - `npm.cmd run check` 통과 후 배포한다. Vercel Production/READY와 Git SHA를 대조한다.
-- `/sitemap.xml`의 18개 공개 페이지, `/robots.txt`, `/rss.xml`이 정상 응답해야 한다.
+- `/sitemap.xml`의 20개 공개 페이지, `/robots.txt`, `/rss.xml`이 정상 응답해야 한다.
 - 첫 HTML의 제목·설명·canonical·H1과 내부 링크를 확인한다. JS·CSS·공유 이미지의 수집을 막지 않는다.
 - 날짜는 실제 내용 변경을 반영한다. RSS 계산기 날짜는 `calculatorUpdatedAt`, 가이드 날짜는 `guideItems.updatedAt`과 사이트맵을 함께 사용한다.
 
@@ -23,7 +23,7 @@
 
 1. 웹마스터 도구에서 기존 등록 사이트를 선택한다.
 2. 요청 → 사이트맵 제출: `sitemap.xml`. 이미 등록된 피드는 자동 재방문하므로 재등록을 위해 삭제하지 않는다.
-3. 요청 → RSS 제출: `https://n-job-studio.vercel.app/rss.xml`. 계산기·가이드 12개 항목과 올바른 날짜를 확인한다.
+3. 요청 → RSS 제출: `https://n-job-studio.vercel.app/rss.xml`. 계산기 7개와 가이드 7개의 본문·날짜를 확인한다.
 4. 요청 → 웹 페이지 수집: 홈, 갱신한 계산기, 주요 가이드의 전체 HTTPS URL을 요청한다. 처리 결과에서 요청 접수·수집 성공·검색 반영을 구분한다.
 5. 로그인이나 보안문자가 나오면 계정 소유자가 해당 단계만 처리한다.
 

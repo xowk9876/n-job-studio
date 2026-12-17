@@ -5,6 +5,7 @@ import LottoResultBrowser from '@/components/lotto/LottoResultBrowser'
 import { FAQSection, OfficialSourcesSection, RelatedLinks } from '@/components/ui/PageContent'
 import { getCalculatorLinks } from '@/lib/seo'
 import { getSnapshotRound, SNAPSHOT_LATEST_ROUND } from '@/lib/lotto/history'
+import { fetchPageRound } from '@/lib/lotto/dhlottery'
 import { lottoResultSources } from '@/lib/content-sources'
 
 const CALC_PATH = '/lotto'
@@ -19,7 +20,12 @@ const prizeTiers = [
 const variablePrizeTiers = prizeTiers.filter(tier => tier.fixedPrize === null)
 const variablePrizeHeaders = ['prize-payout', ...variablePrizeTiers.map(tier => `prize-rank-${tier.rank}`)].join(' ')
 
-export default function LottoPage() {
+// 검색 로봇과 첫 방문자도 브라우저에서 API를 실행하기 전에 발표된 결과를 읽을 수 있게 한다.
+export const revalidate = 300
+
+export default async function LottoPage() {
+  const stored = getSnapshotRound(SNAPSHOT_LATEST_ROUND)
+  const initial = await fetchPageRound(stored, revalidate)
   return (
     <div className="calc-page">
       {/* 헤더 */}
@@ -29,7 +35,7 @@ export default function LottoPage() {
       </div>
 
       {/* 당첨번호 조회 — 히어로 바로 아래 (최신 회차 + 과거 회차) */}
-      <LottoResultBrowser snapshot={getSnapshotRound(SNAPSHOT_LATEST_ROUND)} />
+      <LottoResultBrowser snapshot={initial} />
 
       {/* 번호 생성기 — 당첨번호 조회 아래 */}
       <LottoGenerator />

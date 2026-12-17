@@ -108,9 +108,10 @@ test('home keeps all three install actions in the install section and omits its 
   assert.doesNotMatch(html, /href="#install-app"|앱 설치 · 홈 화면에 추가/)
 })
 
-test('lotto prize table keeps each rank paired with its match and payout', () => {
+test('lotto prize table keeps each rank paired with its match and payout', async t => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ data: { list: [] } }))
   const LottoPage = require('../app/lotto/page.tsx').default
-  const html = renderToStaticMarkup(createElement(LottoPage))
+  const html = renderToStaticMarkup(await LottoPage())
   const table = html.match(/<caption\b[^>]*>등수별 당첨 기준과 당첨금<\/caption>([\s\S]*?)<\/table>/)?.[1]
   assert.ok(table)
   const rows = [...table.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)].map(([, row]) =>

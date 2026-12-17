@@ -79,6 +79,19 @@ test('계산기마다 첫 HTML에 해당 계산기와 탐색 경로가 한 번�
   }
 })
 
+test('전용 가이드 공유 이미지를 사용하고 RSS 본문에 소개글 외의 실제 계산 예시를 담는다', () => {
+  const { metadata } = require('../app/guide/page')
+  for (const card of [metadata.openGraph, metadata.twitter]) {
+    assert.equal(card.images[0].url, SITE_URL + '/guide/opengraph-image')
+  }
+  const { guideRssBodies, calculatorRssBodies, calculatorFeedItems } = require('../lib/seo')
+  for (const guide of guideItems) {
+    assert.ok(guideRssBodies[guide.slug] && guideRssBodies[guide.slug] !== guide.description, guide.slug)
+  }
+  for (const calc of calculatorFeedItems) assert.ok(calculatorRssBodies[calc.path], calc.path)
+  assert.match(guideRssBodies['stock-profit-guide'], /20%.*25%/)
+})
+
 test('가이드의 검색 설명과 대표 주소가 공유 정보와 일치한다', () => {
   for (const guide of guideItems) {
     const metadata = buildGuideMetadata(guide)
@@ -131,8 +144,8 @@ test('변경한 계산기와 사용법의 날짜를 사이트맵과 구조화 �
   const { default: sitemap } = require('../app/sitemap')
   const { buildWebApplicationJsonLd, CONTENT_UPDATED_AT, COPY_UPDATED_AT, SALARY_GUIDE_UPDATED_AT } = require('../lib/seo')
   for (const path of ['/jeonse', '/salary', '/savings', '/severance', '/mortgage', '/lotto', '/stock']) {
-    const updated = ['/salary', '/mortgage', '/jeonse', '/lotto'].includes(path)
-      ? '2026-12-12' : path === '/stock' ? '2026-12-10' : '2026-12-07'
+    const unchanged = { '/salary': '2026-12-12', '/stock': '2026-12-10', '/severance': '2026-12-07' }
+    const updated = unchanged[path] ?? '2026-12-17'
     assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, updated)
     assert.equal(buildWebApplicationJsonLd({ path, name: path, description: path }).dateModified, updated)
   }

@@ -11,10 +11,16 @@ import { FAQSection, ExamplesSection, TipsSection, OfficialSourcesSection, Relat
 import { getCalculatorLinks } from '@/lib/seo'
 import { officialSources } from '@/lib/content-sources'
 
-function won(n: number) { return n.toLocaleString('ko-KR', { maximumFractionDigits: 0 }) + '원' }
+const wonFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 })
+function won(n: number) { return wonFormat.format(n) + '원' }
 
 const CALC_PATH = '/salary'
 const calcSeo = getCalculatorLinks(CALC_PATH)
+const salaryExamples = [36_000_000, 50_000_000].map(annualSalary => ({
+  label: `연봉 ${wonFormat.format(annualSalary / 10000)}만원`, input: '본인 1명 · 식대 20만원 · 수당 없음',
+  result: won(calcSalary({ annualSalary, dependents: 1, children: 0, overtimeHours: 0, nightHours: 0, holidayHours: 0, mealAllowance: 200_000, transportAllowance: 0 }).monthlyNet),
+  note: '간이세액표 100% · 2026년 7월 이후 보험료 기준',
+}))
 
 export default function SalaryPage() {
   const inputs = useNumericInputErrors()
@@ -107,7 +113,7 @@ export default function SalaryPage() {
       </div>
 
       <p className="text-xs leading-relaxed text-[color:var(--sub)]">월 원천징수 100% 기준 · 2026.2.27 간이세액표 적용. 보험료는 신고 보수·가입 조건에 따라 실제 급여명세서와 차이가 날 수 있습니다. 수당은 주 40시간·월 209시간과 입력 연봉 전액을 통상임금으로 가정합니다.</p>
-      {s.holidayReviewRequired && <p role="status" className="glass-card text-sm text-[color:var(--warn)]">휴일근로 계산 방식을 개선했습니다. 이전의 월 합계는 하루별 8시간 초과 여부를 알 수 없어 초기화했으니, 추가 수당에서 두 구간을 다시 입력해주세요.</p>}
+      {s.holidayReviewRequired && <p role="status" className="glass-card text-sm text-[color:var(--warn)]">월 합계만으로는 하루 8시간 초과분을 구분할 수 없어 휴일근로 시간을 초기화했어요. 추가 수당에서 두 구간을 다시 입력해 주세요.</p>}
       {/* 수당 접이식 */}
       <div className="glass-card !p-0 overflow-hidden">
         <button aria-expanded={showAllowance} onClick={() => setShowAllowance(!showAllowance)} className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-white/[0.04] transition-colors">
@@ -187,11 +193,7 @@ export default function SalaryPage() {
 
       {/* 하단 참고 자료 */}
       <div className="mt-6 flex flex-col gap-8">
-        <ExamplesSection title="연봉별 월 실수령액 (본인 1인)" items={[36_000_000, 50_000_000].map(annualSalary => ({
-          label: `연봉 ${(annualSalary / 10000).toLocaleString('ko-KR')}만원`, input: '본인 1명 · 식대 20만원 · 수당 없음',
-          result: won(calcSalary({ annualSalary, dependents: 1, children: 0, overtimeHours: 0, nightHours: 0, holidayHours: 0, mealAllowance: 200_000, transportAllowance: 0 }).monthlyNet),
-          note: '간이세액표 100% · 2026년 7월 이후 보험료 기준',
-        }))} />
+        <ExamplesSection title="연봉별 월 실수령액 (본인 1인)" items={salaryExamples} />
         <FAQSection pagePath={CALC_PATH} items={[
           { q: '어떤 기준으로 실수령액을 계산하나요?', a: '2026년 4대보험과 2026.2.27 개정 근로소득 간이세액표의 원천징수 100% 기준을 적용합니다. 자녀 공제 후 월 소득세가 1,000원 미만이면 원천징수액은 0원입니다. 국민연금 상·하한은 2026년 7월 이후 기준입니다. 신고 보수, 보험료 정산, 상여금과 연말정산 공제에 따라 실제 급여명세서와 달라질 수 있습니다.' },
           { q: '부양가족과 자녀 수는 어떻게 입력하나요?', a: '공제대상 가족 수에는 본인을 포함하세요. 연령·소득 등 기본공제 요건을 충족하는 가족 중 8~20세 자녀 수를 별도로 입력합니다. 월 간이세액표의 자녀 차감액과 연말정산 자녀세액공제는 구분해야 합니다.' },

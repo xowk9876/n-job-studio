@@ -13,6 +13,50 @@ const salary = { annualSalary: 36_000_000, dependents: 1, children: 0, overtimeH
 const retirement = { avgMonthly3: 3_500_000, annualBonus: 0, startDate: '2020-01-01', endDate: '2026-04-30' }
 const mortgage = { principal: 300_000_000, annualRate: 3.5, years: 30, type: 'equal-payment' }
 const savings = { type: 'savings', amount: 500_000, annualRate: 5, months: 12, interestType: 'simple' }
+
+test('예적금 세후 연환산 수익률은 표시할 때만 소수 둘째 자리로 반올림한다', t => {
+  const { createElement } = require('react')
+  const { renderToStaticMarkup } = require('react-dom/server')
+  const stores = require('../store')
+  const Page = require('../app/savings/page').default
+  const input = { ...stores.useSavingsStore.getInitialState(), type: 'deposit', amount: 10_000_000, annualRate: 2.5, months: 12 }
+  t.mock.method(stores, 'useSavingsStore', () => input)
+  assert.match(renderToStaticMarkup(createElement(Page)), />2\.12%<\/span>/) // 2.115%
+  Object.assign(input, { type: 'savings', amount: 100_000, annualRate: 2.3 })
+  assert.match(renderToStaticMarkup(createElement(Page)), />1\.06%<\/span>/) // 1.055%
+  Object.assign(input, { type: 'deposit', amount: 10_000_000, annualRate: 2.5, months: 6 })
+  assert.match(renderToStaticMarkup(createElement(Page)), />2\.12%<\/span>/)
+  input.amount = 0
+  assert.match(renderToStaticMarkup(createElement(Page)), />0\.00%<\/span>/)
+})
+
+test('대출 원금 대비 총이자와 전세가율은 0.05%p 경계에서 올리고 위험 구간은 보존한다', t => {
+  const { createElement } = require('react')
+  const { renderToStaticMarkup } = require('react-dom/server')
+  const stores = require('../store')
+  const Mortgage = require('../app/mortgage/page').default
+  const Jeonse = require('../app/jeonse/page').default
+  const loan = { ...stores.useMortgageStore.getInitialState(), principal: 300_000_000, annualRate: 2.07, years: 5, type: 'bullet' }
+  const rent = { ...stores.useJeonseStore.getInitialState(), jeonsDeposit: 80_050_000, wolseDeposit: 0, marketPrice: 100_000_000 }
+  t.mock.method(stores, 'useMortgageStore', () => loan)
+  t.mock.method(stores, 'useJeonseStore', () => rent)
+  assert.match(renderToStaticMarkup(createElement(Mortgage)), />10\.4%<\/div>/)
+  assert.match(renderToStaticMarkup(createElement(Jeonse)), /전세가율 80\.1%/)
+  rent.jeonsDeposit = 79_999_999
+  assert.match(renderToStaticMarkup(createElement(Jeonse)), /전세가율 80% 미만<\/span>/)
+  Object.assign(rent, { direction: 'wolse-to-jeonse', currentWolseDeposit: 50_000_000, currentWolse: 100_000, conversionRate: 4 })
+  assert.match(renderToStaticMarkup(createElement(Jeonse)), /전세가율 80\.0%<\/span>/)
+})
+
+test('DSR과 연환산 수익률은 반올림 바로 아래와 정확한 경계값을 구분한다', () => {
+  const { formatPercent } = require('../lib/money-math')
+  assert.equal(formatPercent(101_999 * 12, 48_000_000, 1), '2.5')
+  assert.equal(formatPercent(102_000 * 12, 48_000_000, 1), '2.6')
+  assert.equal(formatPercent(211_499, 10_000_000, 2), '2.11')
+  assert.equal(formatPercent(211_500, 10_000_000, 2), '2.12')
+  assert.equal(formatPercent(423_000, 10_000_000, 2, 24), '2.12')
+})
+
 test('연장수당은 0.5원을 올리고 휴일수당은 화면에 표시한 두 구간의 합과 일치한다', () => {
   const overtime = calcSalary({ ...salary, annualSalary: 30_140_000, overtimeHours: 11 })
   assert.equal(overtime.overtimePay, 198_290)

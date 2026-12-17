@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { useJeonseStore } from '@/store'
 import { usePersistRehydrate } from '@/hooks/usePersistRehydrate'
 import { calcJeonse, BASE_RATE_EFFECTIVE_DATE, DEFAULT_BASE_RATE, DEFAULT_CONVERSION_RATE, ConversionDirection } from '@/lib/jeonse'
+import { formatPercent } from '@/lib/money-math'
 import { Info, AlertTriangle, ShieldCheck } from 'lucide-react'
 import NumericInput, { InputCorrection, useNumericInputErrors } from '@/components/ui/NumericInput'
 import { FAQSection, TipsSection, OfficialSourcesSection, RelatedLinks } from '@/components/ui/PageContent'
@@ -15,10 +16,10 @@ const CALC_PATH = '/jeonse'
 const calcSeo = getCalculatorLinks(CALC_PATH)
 
 function won(n: number) { return n.toLocaleString('ko-KR') + '원' }
-function riskPercent(ratio: number) {
-  const rounded = ratio.toFixed(1)
+function riskPercent(deposit: number, marketPrice: number) {
+  const rounded = formatPercent(deposit, marketPrice, 1)
   const boundary = Number(rounded)
-  if ((boundary === 80 || boundary === 90) && ratio < boundary) return `${boundary}% 미만`
+  if ((boundary === 80 || boundary === 90) && deposit * 100 < marketPrice * boundary) return `${boundary}% 미만`
   return `${rounded}%`
 }
 
@@ -148,7 +149,7 @@ export default function JeonsePage() {
                 r.risk.level === 'danger' ? 'text-rose-300' :
                 r.risk.level === 'caution' ? 'text-amber-300' :
                 'text-emerald-300'
-              }`}>전세가율 {riskPercent(r.risk.ratio)}</span>
+              }`}>전세가율 {riskPercent(r.jeonseDeposit ?? jeonsDeposit, marketPrice)}</span>
             </div>
             <p className={`text-[11.5px] mt-1 leading-relaxed ${
               r.risk.level === 'danger' ? 'text-rose-300/85' :

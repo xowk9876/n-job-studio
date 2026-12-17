@@ -22,7 +22,7 @@ export function MortgageExamples() {
         3억 주담대, 상환 방식별 월 납입액 비교
       </h2>
       <p className="text-[14px] leading-relaxed text-[color:var(--sub)] mb-5">
-        같은 대출 조건에서 상환 방식만 바꾼 예시입니다. 위 계산기의 입력값을 바꿔도 이 표는 그대로입니다.
+        계산기 입력값과 무관한 예시입니다.
       </p>
       <div className="card p-3 sm:p-5">
         <table className="w-full table-fixed text-[11px] sm:text-[14px] tabular-nums">
@@ -45,7 +45,7 @@ export function MortgageExamples() {
           원리금균등은 매달 거의 같은 금액을 냅니다. 월별 잔액과 이자를 원 단위로 반올림해 납입액에 원 단위 차이가 생길 수 있습니다. 원금균등은 첫 달 부담이 크고 이후 줄어듭니다. 만기일시는 매달 이자를 내고, 마지막 달에는 원금 3억원도 함께 갚습니다.
         </p>
         <p className="text-[12.5px] text-[color:var(--muted)] leading-relaxed mt-3">
-          연 4%는 비교용 가정이며 현재 판매 금리가 아닙니다. 금리 변동·중도상환·수수료는 제외했고, 월별 원 단위 반올림을 적용했습니다. 실제 약정의 일수 계산과 상환 조건에 따라 금액이 달라질 수 있습니다.
+          연 4%는 비교용 가정입니다. 금리 변동·중도상환·수수료는 제외했습니다. 실제 금액은 약정의 일수 계산과 상환 조건에 따라 달라질 수 있습니다.
         </p>
       </div>
     </section>

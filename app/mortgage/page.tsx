@@ -1,11 +1,11 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { useMortgageStore } from '@/store'
 import { usePersistRehydrate } from '@/hooks/usePersistRehydrate'
-import { calcMortgage, calcDsrLimit, RepaymentType } from '@/lib/mortgage'
+import { calcMortgage, calcDsrLimit, type MonthlySchedule, type RepaymentType } from '@/lib/mortgage'
 import { MAX_RATE } from '@/lib/input-validation'
-import { addRates } from '@/lib/money-math'
+import { addRates, formatPercent } from '@/lib/money-math'
 import { ChevronDown, ShieldCheck } from 'lucide-react'
 import NumericInput, { InputCorrection, useNumericInputErrors } from '@/components/ui/NumericInput'
 import { FAQSection, TipsSection, OfficialSourcesSection, RelatedLinks } from '@/components/ui/PageContent'
@@ -17,9 +17,10 @@ const TERM_YEARS = [5, 10, 15, 20, 25, 30, 35, 40]
 const CALC_PATH = '/mortgage'
 const calcSeo = getCalculatorLinks(CALC_PATH)
 
-function won(n: number) { return n.toLocaleString('ko-KR') + '원' }
+const wonFormat = new Intl.NumberFormat('ko-KR')
+function won(n: number) { return wonFormat.format(n) + '원' }
 function manwon(n: number) {
-  if (n >= 100_000_000) return `${(n / 100_000_000).toFixed(1)}억`
+  if (n >= 100_000_000) return `${(Math.round(n / 10_000_000) / 10).toFixed(1)}억`
   if (n >= 10_000) return `${Math.floor(n / 10_000)}만`
   return n.toLocaleString()
 }
@@ -29,6 +30,23 @@ const REPAYMENT_TYPES: { value: RepaymentType; label: string; desc: string }[] =
   { value: 'equal-principal', label: '원금균등',   desc: '원금 동일·이자 감소' },
   { value: 'bullet',          label: '만기일시',   desc: '만기에 원금' },
 ]
+
+// DSR 입력만 바뀌면 열어 둔 상환표의 수백 행을 다시 만들지 않는다.
+const ScheduleRows = memo(function ScheduleRows({ schedule }: { schedule: MonthlySchedule[] }) {
+  return (
+    <tbody>
+      {schedule.map((row) => (
+        <tr key={row.month} className="border-t border-white/5 hover:bg-white/[0.03]">
+          <td className="px-3 py-1.5 text-white/60">{row.month}</td>
+          <td className="px-3 py-1.5 text-right text-white/80 tabular">{wonFormat.format(row.payment)}</td>
+          <td className="px-3 py-1.5 text-right text-blue-300 tabular">{wonFormat.format(row.principal)}</td>
+          <td className="px-3 py-1.5 text-right text-rose-300 tabular">{wonFormat.format(row.interest)}</td>
+          <td className="px-3 py-1.5 text-right text-white/45 tabular">{wonFormat.format(row.remaining)}</td>
+        </tr>
+      ))}
+    </tbody>
+  )
+})
 
 export default function MortgagePage() {
   const inputs = useNumericInputErrors()
@@ -86,7 +104,7 @@ export default function MortgagePage() {
         <div className="grid grid-cols-3 gap-2 mt-4 text-[11.5px]">
           <div className="bg-white/[0.10] rounded-lg px-2.5 py-2"><div className="opacity-70 text-[10.5px]">총 납입</div><div className="font-semibold tabular mt-0.5 [overflow-wrap:anywhere]">{won(r.totalPayment)}</div></div>
           <div className="bg-white/[0.10] rounded-lg px-2.5 py-2"><div className="opacity-70 text-[10.5px]">총 이자</div><div className="font-semibold tabular mt-0.5 [overflow-wrap:anywhere]">{won(r.totalInterest)}</div></div>
-          <div className="bg-white/[0.10] rounded-lg px-2.5 py-2"><div className="opacity-70 text-[10.5px]">원금 대비 총이자</div><div className="font-semibold tabular mt-0.5">{r.interestRatio.toFixed(1)}%</div></div>
+          <div className="bg-white/[0.10] rounded-lg px-2.5 py-2"><div className="opacity-70 text-[10.5px]">원금 대비 총이자</div><div className="font-semibold tabular mt-0.5">{formatPercent(r.totalInterest, principal, 1)}%</div></div>
         </div>
       </div>}
 
@@ -150,17 +168,7 @@ export default function MortgagePage() {
                   ))}
                 </tr>
               </thead>
-              <tbody>
-                {r.schedule.map((row) => (
-                  <tr key={row.month} className="border-t border-white/5 hover:bg-white/[0.03]">
-                    <td className="px-3 py-1.5 text-white/60">{row.month}</td>
-                    <td className="px-3 py-1.5 text-right text-white/80 tabular">{row.payment.toLocaleString()}</td>
-                    <td className="px-3 py-1.5 text-right text-blue-300 tabular">{row.principal.toLocaleString()}</td>
-                    <td className="px-3 py-1.5 text-right text-rose-300 tabular">{row.interest.toLocaleString()}</td>
-                    <td className="px-3 py-1.5 text-right text-white/45 tabular">{row.remaining.toLocaleString()}</td>
-                  </tr>
-                ))}
-              </tbody>
+              <ScheduleRows schedule={r.schedule} />
             </table>
           </div>
         )}
@@ -203,7 +211,7 @@ export default function MortgagePage() {
                 <div><div className="text-white/50 text-[10.5px]">적용 금리 (스트레스 후)</div><div className="font-bold text-white tabular mt-0.5">{dsr.stressedRate.toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 6 })}%</div></div>
                 <div><div className="text-white/50 text-[10.5px]">월 상환 한도</div><div className="font-bold text-[color:var(--brand)] tabular mt-0.5">{won(dsr.maxMonthlyPmt)}</div></div>
                 <div><div className="text-white/50 text-[10.5px]">신규 원금 한도 (가정)</div><div className="font-bold text-emerald-300 tabular mt-0.5">{won(dsr.maxPrincipal)}</div></div>
-                <div><div className="text-white/50 text-[10.5px]">기존부채 DSR 점유</div><div className="font-bold text-white/80 tabular mt-0.5">{dsr.utilization.toFixed(1)}%</div></div>
+                <div><div className="text-white/50 text-[10.5px]">기존부채 DSR 점유</div><div className="font-bold text-white/80 tabular mt-0.5">{formatPercent(dsrExistingDebt * 12, dsrIncome, 1)}%</div></div>
               </div>
             )}
             <p className="text-[10.5px] text-white/40 leading-relaxed">원리금균등 상환을 가정한 역산입니다. 위 상환 방식 선택과 별개이며, 스트레스 금리는 실제 이자에 더해지지 않습니다. 2026년 하반기 변동형 주담대 기준 수도권·규제지역 3.0%p, 지방 비규제지역 0.75%p입니다. 신용·기타 대출은 기본 1.5%p에 금리 유형·만기별 예외가 있으며 오피스텔 담보대출은 주담대 방식을 따릅니다. <a href="/guide/dsr-stress-test-2026" className="underline underline-offset-2">DSR 적용 조건</a>과 LTV·지역별 한도·심사 인정 만기를 함께 확인하세요.</p>

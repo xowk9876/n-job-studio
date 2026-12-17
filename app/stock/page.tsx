@@ -80,8 +80,8 @@ export default function StockPage() {
     <div className="calc-page">
       <header>
         <h1 className="font-display text-[22px] font-bold tracking-tight md:text-[26px]">주식 손익 계산기</h1>
-        <p className="mt-1 text-sm text-[color:var(--sub)]">평균 매수가와 현재가 또는 등락률을 넣으면 수익률과 평가손익을 계산합니다. 손실이 났을 때는 현재가에서 몇 % 올라야 원금을 회복하는지도 볼 수 있어요.</p>
-        <Link href="/guide/stock-profit-guide" className="mt-2 inline-block text-sm text-[color:var(--brand)] underline underline-offset-4">100만원 투자 예시로 손익과 회복률 이해하기</Link>
+        <p className="mt-1 text-sm text-[color:var(--sub)]">수익률과 평가손익을 계산해요. 손실이 나면 원금 회복에 필요한 상승률도 보여줘요.</p>
+        <Link href="/guide/stock-profit-guide" className="mt-2 inline-block text-sm text-[color:var(--brand)] underline underline-offset-4">100만원 투자 손익·회복률 예시</Link>
       </header>
       <section className="glass-card grid gap-4" aria-label="종목 입력">
         <Choice title="계산 방식" name="stock-mode" options={[[ 'price', '주가로 계산' ], [ 'rate', '등락률로 계산' ]]}
@@ -102,7 +102,7 @@ export default function StockPage() {
           </>}
         </div>
         <p className="text-xs leading-relaxed text-[color:var(--sub)]">{byPrice
-          ? '소수점 주식도 매수가는 증권 앱의 ‘내 주식 평균’ 또는 ‘평균단가’를 입력하세요.'
+          ? '소수점 주식도 1주 기준이에요. 평균 매수가는 증권 앱의 ‘내 주식 평균’ 또는 ‘평균단가’를 입력하세요.'
           : '평균 매수가를 기준으로 비교하고 싶은 등락률을 입력하세요.'}</p>
       </section>
 

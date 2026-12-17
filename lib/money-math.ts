@@ -25,3 +25,11 @@ export function monthlyRateRatio(annualRate: number) {
 export function roundRatio(numerator: bigint, denominator: bigint) {
   return (numerator + denominator / BigInt(2)) / denominator
 }
+
+/** 원 단위 금액의 비율을 표시용으로만 반올림한다. 기간이 있으면 12개월 기준으로 환산한다. */
+export function formatPercent(amount: number, total: number, digits: 1 | 2, months = 12): string {
+  if (total === 0) return (0).toFixed(digits)
+  const scale = BigInt(10 ** digits)
+  const rounded = roundRatio(BigInt(amount) * BigInt(1200) * scale, BigInt(total) * BigInt(months))
+  return `${rounded / scale}.${(rounded % scale).toString().padStart(digits, '0')}`
+}

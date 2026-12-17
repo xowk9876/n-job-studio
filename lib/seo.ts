@@ -7,12 +7,12 @@ export const SEO_UPDATED_AT = '2026-11-06' as const
 export const COPY_UPDATED_AT = '2026-11-13' as const
 export const calculatorUpdatedAt: Record<string, string> = {
   '/salary': '2026-12-12',
-  '/mortgage': '2026-12-12',
+  '/mortgage': '2026-12-17',
   '/severance': '2026-12-07',
-  '/savings': '2026-12-07',
+  '/savings': '2026-12-17',
   '/stock': '2026-12-10',
-  '/jeonse': '2026-12-12',
-  '/lotto': '2026-12-12',
+  '/jeonse': '2026-12-17',
+  '/lotto': '2026-12-17',
 }
 export const SEVERANCE_GUIDE_UPDATED_AT = '2026-12-06' as const
 export const SALARY_GUIDE_UPDATED_AT = '2026-11-06' as const
