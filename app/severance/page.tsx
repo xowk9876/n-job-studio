@@ -26,7 +26,8 @@ function fromISO(s: string): Date | null {
   return new Date(y, m - 1, d)
 }
 
-function won(n: number) { return n.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '원' }
+const wonFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 })
+function won(n: number) { return wonFormat.format(n) + '원' }
 
 export default function SeverancePage() {
   const inputs = useNumericInputErrors()

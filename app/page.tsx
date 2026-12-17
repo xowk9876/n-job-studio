@@ -237,6 +237,7 @@ export default function HomePage() {
           {calculators.map((c, i) => (
             <Link
               key={c.href}
+              prefetch={false}
               href={c.href}
               className={`home-calc-card card card-hover group mf-rise mf-rise-d${Math.min(4, Math.floor(i / 2) + 1)}${c.href === '/lotto' ? ' sm:col-start-1' : ''}`}
               style={{

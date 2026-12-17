@@ -13,7 +13,7 @@
 
 import type { LottoRoundResult } from './types'
 import { inRange, parseCalendarDate } from '../input-validation'
-import { nextRegularDraw } from './schedule'
+import { fromIsoDate, nextRegularDraw, roundOnOrBefore } from './schedule'
 
 const ORIGIN = 'https://www.dhlottery.co.kr'
 const LATEST_URL = `${ORIGIN}/lt645/selectPstLt645Info.do`
@@ -122,6 +122,16 @@ export async function fetchLatestRound(revalidate = 300): Promise<LottoRoundResu
   } catch {
     return null
   }
+}
+
+/** 첫 HTML은 캐시 가능한 조회만 사용해 외부 API 장애가 페이지 전체로 번지지 않게 한다. */
+export async function fetchPageRound(stored: LottoRoundResult | null, revalidate: number) {
+  const expected = nextRegularDraw(Date.now()).round - 1
+  if (stored && stored.round >= expected) return stored
+  const live = await fetchLatestRound(revalidate)
+  if (!live || live.round <= (stored?.round ?? 0) || live.round > expected) return stored
+  const date = fromIsoDate(live.drawDate)
+  return date?.getDay() === 6 && roundOnOrBefore(date) === live.round ? live : stored
 }
 
 /** 추첨 결과와 생성기가 같은 기준으로 공식 발표를 확인한다. 방송 시각은 재조회에만 쓴다. */

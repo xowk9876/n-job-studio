@@ -43,15 +43,42 @@ test('committed fallback history contains every draw with valid dates, numbers a
   assert.equal(snapshot.draws.at(-1)[1], snapshot.latestDrawDate)
 })
 
-test('로또 첫 화면은 최신 저장 회차를 표시하고, 불완전한 실시간 응답은 거른다', () => {
-  const React = require('react')
+test('로또 첫 HTML은 발표가 지연되거나 연결이 끊겨도 저장된 회차를 유지한다', async t => {
   const { renderToStaticMarkup } = require('react-dom/server')
   const { isLottoRoundResult } = require('../lib/lotto/stats-client')
   const { getSnapshotRound, SNAPSHOT_LATEST_ROUND } = require('../lib/lotto/history')
-  const LottoPage = require('../app/lotto/page.tsx').default
+  const { default: LottoPage, revalidate } = require('../app/lotto/page.tsx')
   const last = getSnapshotRound(SNAPSHOT_LATEST_ROUND)
   assert.equal(isLottoRoundResult(last), true)
-  assert.match(renderToStaticMarkup(React.createElement(LottoPage)), new RegExp(SNAPSHOT_LATEST_ROUND + '회 당첨번호'))
+  const next = new Date(Date.parse(last.drawDate) + 7 * 86400000)
+  let now = next.getTime()
+  t.mock.method(Date, 'now', () => now)
+  let calls = 0
+  let upstream
+  t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    calls++
+    if (!upstream || options.next.revalidate !== revalidate) throw Error('조회 실패')
+    return Response.json({ data: { list: [upstream] } })
+  })
+  const html = async () => renderToStaticMarkup(await LottoPage())
+  const saved = new RegExp(last.round + '회 당첨번호')
+  assert.match(await html(), saved)
+  assert.equal(calls, 0)
+  now += 13 * 3600000
+  assert.match(await html(), saved)
+  assert.equal(calls, 1)
+  upstream = {
+    ltEpsd: last.round + 1, ltRflYmd: next.toISOString().slice(0, 10).replaceAll('-', ''),
+    tm1WnNo: 1, tm2WnNo: 2, tm3WnNo: 3, tm4WnNo: 4, tm5WnNo: 5, tm6WnNo: 6,
+    bnsWnNo: 6, rnk1WnNope: 2, rnk1WnAmt: 100, wholEpsdSumNtslAmt: 500,
+  }
+  assert.match(await html(), saved)
+  upstream.bnsWnNo = 7
+  assert.match(await html(), new RegExp((last.round + 1) + '회 당첨번호'))
+  upstream.ltRflYmd = last.drawDate.replaceAll('-', '')
+  assert.match(await html(), saved)
+  upstream.ltEpsd++
+  assert.match(await html(), saved)
   for (const bad of [null, {}, { ...last, firstPrizeAmount: null }, { ...last, numbers: [1, 2] }, { ...last, bonusNumber: last.numbers[0] }]) {
     assert.equal(isLottoRoundResult(bad), false)
   }

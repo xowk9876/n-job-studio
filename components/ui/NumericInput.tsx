@@ -35,10 +35,12 @@ export function InputCorrection() {
   return <p role="status" className="text-sm text-[color:var(--sub)]">표시된 입력란을 확인하면 결과가 나옵니다. 완성한 값만 저장됩니다.</p>
 }
 
+// 입력 한 글자마다 각 필드의 숫자 포맷터를 새로 만들지 않는다.
+const displayFormat = new Intl.NumberFormat('ko-KR', { maximumSignificantDigits: 21 })
+
 function formatDisplay(n: number, allowDecimal: boolean) {
   if (!Number.isFinite(n)) return ''
-  if (allowDecimal) return n.toLocaleString('ko-KR', { maximumSignificantDigits: 21 })
-  return Math.round(n).toLocaleString('ko-KR')
+  return displayFormat.format(allowDecimal ? n : Math.round(n))
 }
 
 /**
@@ -91,7 +93,7 @@ const NumericInput = forwardRef<HTMLInputElement, Props>(function NumericInput(
     const input = normalizeNumericEdit(rawInput, display, Boolean(error), e.nativeEvent as InputEvent)
     const next = parseNumericInput(input, multiplier, allowDecimal, Number(min), Number(max))
     if ((required && input === '') || next === null) {
-      let hint = `${Number(min) / multiplier}~${(Number(max) / multiplier).toLocaleString('ko-KR')}${unit ?? ''} 범위의 숫자를 입력하세요.`
+      let hint = `${Number(min) / multiplier}~${displayFormat.format(Number(max) / multiplier)}${unit ?? ''} 범위의 숫자를 입력하세요.`
       if (input === '') {
         hint = '값을 입력하세요.'
       } else if (input === '.') {

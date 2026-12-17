@@ -43,6 +43,7 @@ function FooterColumn({
         {items.map((item) => (
           <li key={item.href}>
             <Link
+              prefetch={false}
               href={item.href}
               className="site-footer__nav-link inline-reset"
               title={item.label}

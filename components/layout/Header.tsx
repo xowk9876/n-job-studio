@@ -42,6 +42,7 @@ export default function Header() {
             return (
               <Link
                 key={item.href}
+                prefetch={false}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 className={`site-header__nav-link inline-reset ${active ? 'is-active' : ''}`}

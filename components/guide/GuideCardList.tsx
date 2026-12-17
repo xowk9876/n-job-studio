@@ -7,6 +7,7 @@ function GuideCard({ guide }: { guide: GuideItem }) {
 
   return (
     <Link
+      prefetch={false}
       href={`/guide/${guide.slug}`}
       className="guide-card inline-reset"
       style={{ '--guide-accent': color } as CSSProperties}

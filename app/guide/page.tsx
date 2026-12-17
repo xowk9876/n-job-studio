@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import GuideCardList from '@/components/guide/GuideCardList'
-import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL, guideItems, jsonLd } from '@/lib/seo'
+import { SITE_NAME, SITE_URL, guideItems, jsonLd } from '@/lib/seo'
 import { buildGoogleAlternates } from '@/lib/seo-platform'
 
 const pageTitle = '재테크 실전 가이드'
+const guideImage = `${SITE_URL}/guide/opengraph-image`
 const description =
   `연봉·대출·퇴직금·ISA·주식·전세·로또를 다루는 가이드 ${guideItems.length}편. 계산 예시, 공식 출처와 확인 기준일을 함께 제공합니다.`
 
@@ -20,13 +21,13 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     locale: 'ko_KR',
     type: 'website',
-    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: '머니핏 재테크 실전 가이드' }],
+    images: [{ url: guideImage, width: 1200, height: 630, alt: '머니핏 재테크 실전 가이드' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: '재테크 실전 가이드 · 계산 기준과 적용 조건',
     description,
-    images: [{ url: DEFAULT_OG_IMAGE, alt: '머니핏 재테크 실전 가이드' }],
+    images: [{ url: guideImage, alt: '머니핏 재테크 실전 가이드' }],
   },
 }
 
