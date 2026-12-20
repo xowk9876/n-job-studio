@@ -56,9 +56,12 @@ function formatPercent(change: number, basis: number): string {
   const numerator = BigInt(Math.abs(change)) * BigInt(100)
   const denominator = BigInt(basis)
   let scale = BigInt(100)
-  // 평소에는 소수 둘째 자리, 0.01% 미만은 유효숫자 두 자리까지 표시한다.
-  if (numerator * scale < denominator) {
-    while (numerator * scale < denominator * BigInt(10)) scale *= BigInt(10)
+  // 변동률이나 남은 원금 비율이 0.01% 미만이면 유효숫자 두 자리를 유지해 0%·−100%와 구분한다.
+  const precisionBasis = change < 0 && basis + change > 0
+    ? BigInt(Math.min(-change, basis + change)) * BigInt(100)
+    : numerator
+  if (precisionBasis * scale < denominator) {
+    while (precisionBasis * scale < denominator * BigInt(10)) scale *= BigInt(10)
   }
   const rounded = roundRatio(numerator * scale, denominator)
   const whole = (rounded / scale).toLocaleString('ko-KR')

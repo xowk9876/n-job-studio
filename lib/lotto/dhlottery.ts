@@ -12,8 +12,8 @@
  */
 
 import type { LottoRoundResult } from './types'
-import { inRange, parseCalendarDate } from '../input-validation'
-import { fromIsoDate, nextRegularDraw, roundOnOrBefore } from './schedule'
+import { inRange } from '../input-validation'
+import { matchesDrawDate, nextRegularDraw } from './schedule'
 
 const ORIGIN = 'https://www.dhlottery.co.kr'
 const LATEST_URL = `${ORIGIN}/lt645/selectPstLt645Info.do`
@@ -55,8 +55,7 @@ function toDrawDate(rawDate: unknown): string | null {
   if (typeof rawDate !== 'number' && typeof rawDate !== 'string') return null
   const value = String(rawDate)
   if (!/^\d{8}$/.test(value)) return null
-  const iso = `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`
-  return parseCalendarDate(iso) ? iso : null
+  return `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`
 }
 
 /** 숫자와 십진 정수 문자열만 인정한다. 미발표 값은 0원·0게임과 구분한다. */
@@ -71,7 +70,7 @@ function toRoundResult(item: DhlotteryItem | undefined): LottoRoundResult | null
 
   const round = publishedNumber(item.ltEpsd)
   const drawDate = toDrawDate(item.ltRflYmd)
-  if (!Number.isSafeInteger(round) || round < 1 || !drawDate) return null
+  if (!drawDate || !matchesDrawDate(round, drawDate)) return null
 
   const numbers = [item.tm1WnNo, item.tm2WnNo, item.tm3WnNo, item.tm4WnNo, item.tm5WnNo, item.tm6WnNo].map(publishedNumber)
   const bonusNumber = publishedNumber(item.bnsWnNo)
@@ -111,7 +110,8 @@ async function fetchList(url: string, revalidate: number): Promise<DhlotteryItem
   if (!response.ok) throw new Error(`동행복권 응답 오류 (HTTP ${response.status})`)
 
   const payload = (await response.json()) as DhlotteryResponse
-  return payload.data?.list ?? []
+  const list = payload?.data?.list
+  return Array.isArray(list) ? list : []
 }
 
 /** 최신 회차 1건. 실패 시 null (호출부에서 정적 스냅샷으로 폴백) */
@@ -130,8 +130,7 @@ export async function fetchPageRound(stored: LottoRoundResult | null, revalidate
   if (stored && stored.round >= expected) return stored
   const live = await fetchLatestRound(revalidate)
   if (!live || live.round <= (stored?.round ?? 0) || live.round > expected) return stored
-  const date = fromIsoDate(live.drawDate)
-  return date?.getDay() === 6 && roundOnOrBefore(date) === live.round ? live : stored
+  return live
 }
 
 /** 추첨 결과와 생성기가 같은 기준으로 공식 발표를 확인한다. 방송 시각은 재조회에만 쓴다. */
@@ -155,7 +154,7 @@ export async function fetchRound(round: number, revalidate = 86400): Promise<Lot
   try {
     const list = await fetchList(`${ROUND_URL}?srchDir=center&srchLtEpsd=${round}`, revalidate)
     for (const item of list) {
-      if (Number(item.ltEpsd) === round) return toRoundResult(item)
+      if (Number(item?.ltEpsd) === round) return toRoundResult(item)
     }
     return null
   } catch {
