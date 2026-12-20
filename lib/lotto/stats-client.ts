@@ -1,4 +1,4 @@
-import { parseCalendarDate } from '../input-validation'
+import { matchesDrawDate } from './schedule'
 import { isValidNumberSet } from './pattern'
 import { TOTAL_COMBINATIONS } from './stats'
 import type { LottoDraw, LottoRoundResult, LottoStats } from './types'
@@ -6,8 +6,8 @@ import type { LottoDraw, LottoRoundResult, LottoStats } from './types'
 function isDraw(value: unknown): value is LottoDraw {
   if (!value || typeof value !== 'object') return false
   const draw = value as Partial<LottoDraw>
-  return typeof draw.round === 'number' && Number.isSafeInteger(draw.round) && draw.round > 0
-    && typeof draw.drawDate === 'string' && !!parseCalendarDate(draw.drawDate)
+  return typeof draw.round === 'number' && typeof draw.drawDate === 'string'
+    && matchesDrawDate(draw.round, draw.drawDate)
     && Array.isArray(draw.numbers) && isValidNumberSet(draw.numbers)
     && typeof draw.bonusNumber === 'number' && Number.isInteger(draw.bonusNumber)
     && draw.bonusNumber >= 1 && draw.bonusNumber <= 45 && !draw.numbers.includes(draw.bonusNumber)
@@ -28,7 +28,7 @@ export function isLottoStats(value: unknown): value is LottoStats {
   const stats = value as LottoStats
   return Number.isSafeInteger(stats.dataThrough) && stats.dataThrough > 0
     && stats.totalDraws === stats.dataThrough
-    && typeof stats.latestDrawDate === 'string' && !!parseCalendarDate(stats.latestDrawDate)
+    && typeof stats.latestDrawDate === 'string' && matchesDrawDate(stats.dataThrough, stats.latestDrawDate)
     && (stats.origin === 'live' || stats.origin === 'snapshot')
     && Array.isArray(stats.pastCombinationRanks)
     && stats.pastCombinationRanks.length === stats.totalDraws

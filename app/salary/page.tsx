@@ -43,6 +43,10 @@ export default function SalaryPage() {
   }), [s])
 
   const underMinWage = s.annualSalary > 0 && r.hourlyWage < MIN_HOURLY_WAGE_2026
+  // 1원 ÷ 209시간 차이까지 구분해야 경고 문구에서 두 시급이 같아 보이지 않는다.
+  const hourlyLabel = underMinWage && Math.round(r.hourlyWage) === MIN_HOURLY_WAGE_2026
+    ? r.hourlyWage.toLocaleString('ko-KR', { maximumFractionDigits: 3 }) + '원'
+    : won(r.hourlyWage)
   const hasAllowance = r.totalAllowance > 0
 
   return (
@@ -78,7 +82,7 @@ export default function SalaryPage() {
       {!invalid && underMinWage && (
         <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-amber-500/12 border border-amber-500/25">
           <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
-          <p className="text-[12.5px] text-amber-200">통상시급 {won(r.hourlyWage)} — 2026 최저임금 {won(MIN_HOURLY_WAGE_2026)} 미만</p>
+          <p className="text-[12.5px] text-amber-200">통상시급 {hourlyLabel} — 2026 최저임금 {won(MIN_HOURLY_WAGE_2026)} 미만</p>
         </div>
       )}
 
@@ -94,7 +98,7 @@ export default function SalaryPage() {
         />
         {!invalid && <div className="flex justify-between mt-1.5 text-[11.5px]">
           <span className="text-white/40">= {won(s.annualSalary)}</span>
-          <span className="text-[color:var(--brand)]">시급 {won(r.hourlyWage)}</span>
+          <span className="text-[color:var(--brand)]">시급 {hourlyLabel}</span>
         </div>}
         <div className="grid grid-cols-2 gap-3 mt-4">
           <div>

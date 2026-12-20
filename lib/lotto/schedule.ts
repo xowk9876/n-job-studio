@@ -22,6 +22,13 @@ export function nextRegularDraw(now: number) {
 /** 제1회 추첨일 (YYYY-MM-DD) */
 export const FIRST_DRAW_DATE = '2002-12-07'
 
+/** YYYY-MM-DD 형식의 추첨일과 회차를 지역 시간대와 무관하게 대조한다. */
+export function matchesDrawDate(round: number, isoDate: string): boolean {
+  const expected = new Date(FIRST_DRAW_UTC + (round - 1) * WEEK_MS)
+  return Number.isSafeInteger(round) && round > 0 && Number.isFinite(expected.getTime())
+    && expected.toISOString().slice(0, 10) === isoDate
+}
+
 /** 회차 번호나 '제1,252회' 형태를 읽는다. 소수점과 부호는 회차의 일부로 해석하지 않는다. */
 export function parseRoundInput(value: string): number | null {
   const match = /^(?:제\s*)?(\d{1,5}|\d{1,2},\d{3})(?:\s*회)?$/.exec(value.trim())

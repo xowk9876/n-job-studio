@@ -161,6 +161,43 @@ test('manual API refresh bypasses upstream cache and response is never served st
   assert.deepEqual(calls, [0, 300])
 })
 
+test('회차와 날짜가 다른 응답은 최신 결과·개별 조회·통계에 넣지 않는다', async t => {
+  const { GET: latest } = require('../app/api/lotto/latest/route.ts')
+  const { GET: byRound } = require('../app/api/lotto/round/route.ts')
+  const { GET: statistics } = require('../app/api/lotto/stats/route.ts')
+  const { isLottoRoundResult } = require('../lib/lotto/stats-client.ts')
+  const archived = SNAPSHOT_DRAWS.at(-1)
+  const wrongDate = { ...archived, drawDate: SNAPSHOT_DRAWS.at(-2).drawDate }
+  const corrupt = officialDraw(wrongDate)
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ data: { list: [corrupt] } }))
+  const req = new Request('https://moneyfit.example/api/lotto/latest?refresh=1')
+  assert.deepEqual(await (await latest(req)).json(), archived)
+  const match = await byRound(new Request('https://moneyfit.example/api/lotto/round?round=' + archived.round))
+  assert.deepEqual(await match.json(), { ...archived, matchedFromDate: false })
+  const summary = await (await statistics(new Request('https://moneyfit.example/api/lotto/stats'))).json()
+  assert.equal(summary.latestDrawDate, archived.drawDate)
+  assert.equal(summary.origin, 'snapshot')
+  assert.equal(isLottoRoundResult(wrongDate), false)
+})
+
+test('중간 회차 응답의 목록 형식이 깨져도 저장된 통계를 제공한다', async t => {
+  const { GET } = require('../app/api/lotto/stats/route.ts')
+  const archived = SNAPSHOT_DRAWS.at(-1)
+  const future = new Date(Date.parse(archived.drawDate) + 14 * 86400000)
+  const draw = { ...archived, round: archived.round + 2, drawDate: future.toISOString().slice(0, 10) }
+  t.mock.method(Date, 'now', () => future.getTime() + 13 * 3600000)
+  t.mock.method(globalThis, 'fetch', async url => Response.json({ data: {
+    list: url.includes('srchDir=older') ? {} : [officialDraw(draw)],
+  } }))
+  const res = await GET(new Request('https://moneyfit.example/api/lotto/stats?refresh=1'))
+  const summary = await res.json()
+  assert.equal(res.status, 200)
+  assert.equal(summary.origin, 'snapshot')
+  assert.equal(summary.dataThrough, archived.round)
+  assert.equal(summary.latestKnownRound, draw.round)
+  assert.equal(summary.updateIncomplete, true)
+})
+
 test('the latest draw never falls behind the snapshot and manual refresh bypasses caches', async t => {
   const { GET } = require('../app/api/lotto/latest/route.ts')
   const latest = SNAPSHOT_DRAWS.at(-1)

@@ -42,10 +42,13 @@ test('latest endpoint outage keeps complete snapshot', () => {
 test('stats route falls back on a missing intermediate API response', async t => {
   const { SNAPSHOT_LATEST_ROUND } = require('../lib/lotto/history.ts')
   const latest = SNAPSHOT_LATEST_ROUND + 3
+  const date = new Date(Date.UTC(2002, 11, 7) + (latest - 1) * 604800000)
+  const ltRflYmd = date.toISOString().slice(0, 10).replaceAll('-', '')
+  t.mock.method(Date, 'now', () => date.getTime() + 13 * 3600000)
   let calls = 0
   t.mock.method(global, 'fetch', async () => {
     if (++calls > 1) throw new Error('simulated upstream outage')
-    return Response.json({ data: { list: [{ ltEpsd: latest, ltRflYmd: '20261031', tm1WnNo: 1, tm2WnNo: 8, tm3WnNo: 17, tm4WnNo: 25, tm5WnNo: 33, tm6WnNo: 42, bnsWnNo: 10,
+    return Response.json({ data: { list: [{ ltEpsd: latest, ltRflYmd, tm1WnNo: 1, tm2WnNo: 8, tm3WnNo: 17, tm4WnNo: 25, tm5WnNo: 33, tm6WnNo: 42, bnsWnNo: 10,
       rnk1WnNope: 10, rnk1WnAmt: 2_000_000_000, wholEpsdSumNtslAmt: 100_000_000_000 }] } })
   })
   const { GET } = require('../app/api/lotto/stats/route.ts')

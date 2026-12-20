@@ -48,6 +48,43 @@ test('대출 원금 대비 총이자와 전세가율은 0.05%p 경계에서 올�
   assert.match(renderToStaticMarkup(createElement(Jeonse)), /전세가율 80\.0%<\/span>/)
 })
 
+test('대출금 한글 표시는 억 단위 경계와 만원 미만 잔액을 정확하게 보존한다', t => {
+  const { createElement } = require('react')
+  const { renderToStaticMarkup } = require('react-dom/server')
+  const stores = require('../store')
+  const Page = require('../app/mortgage/page').default
+  const input = { ...stores.useMortgageStore.getInitialState() }
+  t.mock.method(stores, 'useMortgageStore', () => input)
+  for (const [principal, text] of [
+    [105_000_000, '1억 500만원'],
+    [299_990_000, '2억 9,999만원'],
+    [100_000_001, '1억 1원'],
+    [19_999, '1만 9,999원'],
+    [1_000_000_000_000, '1조원'],
+  ]) {
+    input.principal = principal
+    assert.ok(renderToStaticMarkup(createElement(Page)).includes(`= ${principal.toLocaleString('ko-KR')}원 (${text})`), text)
+  }
+  input.principal = 9_999
+  assert.match(renderToStaticMarkup(createElement(Page)), /= 9,999원<\/p>/)
+})
+
+test('시급이 최저임금보다 조금 낮을 때 반올림으로 경고와 표시가 모순되지 않는다', t => {
+  const { createElement } = require('react')
+  const { renderToStaticMarkup } = require('react-dom/server')
+  const stores = require('../store')
+  const Page = require('../app/salary/page').default
+  const input = { ...stores.useSalaryStore.getInitialState(), annualSalary: 25_882_548 }
+  t.mock.method(stores, 'useSalaryStore', () => input)
+  const below = renderToStaticMarkup(createElement(Page))
+  assert.match(below, /통상시급 10,319\.995원 — 2026 최저임금 10,320원 미만/)
+  assert.match(below, />시급 10,319\.995원<\/span>/)
+  input.annualSalary = 25_882_560
+  const at = renderToStaticMarkup(createElement(Page))
+  assert.doesNotMatch(at, /최저임금 10,320원 미만/)
+  assert.match(at, />시급 10,320원<\/span>/)
+})
+
 test('DSR과 연환산 수익률은 반올림 바로 아래와 정확한 경계값을 구분한다', () => {
   const { formatPercent } = require('../lib/money-math')
   assert.equal(formatPercent(101_999 * 12, 48_000_000, 1), '2.5')

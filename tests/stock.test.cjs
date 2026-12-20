@@ -44,6 +44,24 @@ test('아주 작거나 큰 수익률도 끝자리까지 같은 반올림 기준�
   assert.equal(calculate({ principal: '1', buy: '0.03', current: '1000000000000' }).result.returnPctText, '+3,333,333,333,333,233.33%')
 })
 
+test('소액이라도 남은 경우 수익률을 전액 손실로 표시하지 않는다', () => {
+  for (const [current, rate, text, valuation] of [
+    ['10', '99.99', '−99.99%', 100],
+    ['5', '99.995', '−99.995%', 50],
+    ['1', '99.999', '−99.999%', 10],
+    ['0.1', '99.9999', '−99.9999%', 1],
+    ['0', '100', '−100%', 0],
+  ]) {
+    const price = calculate({ buy: '100000', current }).result
+    const percent = calculate({ mode: 'rate', direction: 'down', rate }).result
+    assert.deepEqual(price, percent)
+    assert.equal(price.returnPctText, text)
+    assert.equal(price.valuation, valuation)
+    assert.equal(price.recoveryPctText === null, current === '0')
+  }
+  assert.equal(calculate({ buy: '1000000000000', current: '0.01' }).result.returnPctText, '−99.999999999999%')
+})
+
 test('빈칸과 명시한 0을 구분하고 잘못된 금액이나 등락률로는 결과를 표시하지 않는다', () => {
   assert.deepEqual(evaluateStock(emptyStockDraft), { errors: {} })
   assert.deepEqual(calculate({ current: '' }), { errors: {} })

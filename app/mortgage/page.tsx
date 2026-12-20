@@ -19,10 +19,13 @@ const calcSeo = getCalculatorLinks(CALC_PATH)
 
 const wonFormat = new Intl.NumberFormat('ko-KR')
 function won(n: number) { return wonFormat.format(n) + '원' }
-function manwon(n: number) {
-  if (n >= 100_000_000) return `${(Math.round(n / 10_000_000) / 10).toFixed(1)}억`
-  if (n >= 10_000) return `${Math.floor(n / 10_000)}만`
-  return n.toLocaleString()
+function principalLabel(principal: number) {
+  if (principal < 10_000) return won(principal)
+  const parts = ['조', '억', '만', ''].flatMap((unit, index) => {
+    const group = Math.floor(principal / 10_000 ** (3 - index)) % 10_000
+    return group ? [wonFormat.format(group) + unit] : []
+  })
+  return `${won(principal)} (${parts.join(' ')}원)`
 }
 
 const REPAYMENT_TYPES: { value: RepaymentType; label: string; desc: string }[] = [
@@ -112,7 +115,7 @@ export default function MortgagePage() {
         <div>
           <label htmlFor="mortgage-principal" className="block text-[12.5px] font-semibold text-white/80 mb-1.5">대출금액</label>
           <NumericInput id="mortgage-principal" required onErrorChange={inputs.report} ariaLabel="대출금액 (만원)" className="glass-input w-full rounded-xl px-4 py-3 text-[17px] font-bold pr-14" value={principal} unit="만원" onChange={(n) => set({ principal: n })} />
-          {!inputs.errors.has('mortgage-principal') && <p className="text-[11.5px] text-white/40 mt-1">= {won(principal)} ({manwon(principal)})</p>}
+          {!inputs.errors.has('mortgage-principal') && <p className="text-[11.5px] text-white/40 mt-1">= {principalLabel(principal)}</p>}
         </div>
 
         <div className="grid grid-cols-2 gap-3">
