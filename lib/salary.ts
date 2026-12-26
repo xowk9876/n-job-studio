@@ -36,7 +36,7 @@ const TRANSPORT_EXEMPT_LIMIT = 200_000  // 차량유지비 비과세 월 20만�
 export const MIN_HOURLY_WAGE_2026 = 10_320  // 시급
 
 import { monthlyWithholding } from './withholding-tax'
-import { inRange } from './input-validation'
+import { inRange, MAX_NIGHT_HOURS } from './input-validation'
 
 // ═══ 인터페이스 ═══
 
@@ -94,7 +94,7 @@ export function calcSalary(input: SalaryInput): SalaryResult {
   const valid = [annualSalary, mealAllowance, transportAllowance].every(v => inRange(v)) &&
     inRange(dependents, 1, 11) && Number.isInteger(dependents) &&
     inRange(children, 0, dependents - 1) && Number.isInteger(children) &&
-    inRange(overtimeHours, 0, 80) && inRange(nightHours, 0, 40) &&
+    inRange(overtimeHours, 0, 80) && inRange(nightHours, 0, MAX_NIGHT_HOURS) &&
     inRange(holidayHours, 0, 248) && inRange(holidayOver8Hours, 0, 248)
   if (!valid || annualSalary === 0) {
     return {

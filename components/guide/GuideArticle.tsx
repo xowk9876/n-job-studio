@@ -43,7 +43,7 @@ export default function GuideArticle({
         publisher: { '@id': `${SITE_URL}/#organization` },
         mainEntityOfPage: { '@type': 'WebPage', '@id': `${SITE_URL}/guide/${slug}` },
         articleSection: tag,
-        keywords: [title, tag, '머니핏 계산기', '2026 재테크', '재테크 가이드'].join(', '),
+        ...(calculatorPath ? { about: { '@id': `${SITE_URL}${calculatorPath}#app` } } : {}),
         inLanguage: 'ko-KR',
         isAccessibleForFree: true,
         dateModified: updatedAt,
@@ -97,7 +97,7 @@ export default function GuideArticle({
             </Link>
           </span>
           <span aria-hidden>·</span>
-          <span>최종 업데이트 {updatedAt}</span>
+          <span>최종 업데이트 <time dateTime={updatedAt}>{updatedAt}</time></span>
         </div>
       </header>
 

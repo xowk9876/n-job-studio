@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useStockStore } from '@/store'
 import { usePersistRehydrate } from '@/hooks/usePersistRehydrate'
 import { useNumericCaret } from '@/hooks/useNumericCaret'
-import { emptyStockDraft, evaluateStock, stockFields, type StockField } from '@/lib/stock'
+import { emptyStockDraft, evaluateStock, stockFields, stockNumberPatch, type StockField } from '@/lib/stock'
 import { normalizeNumericEdit } from '@/lib/numeric-input'
 
 const numberFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 4 })
@@ -21,7 +21,7 @@ function StockNumberField({ field, value, onChange, error }: {
   const { label, unit, places, placeholder } = stockFields[field]
   const rememberCaret = useNumericCaret()
   const id = 'stock-' + field
-  const hint = field === 'principal' ? '증권 앱에서 이 종목의 매입금액을 입력하세요. 평가금만 보이면 손실액을 더하거나 이익을 빼면 됩니다.' : undefined
+  const hint = field === 'principal' ? '이 종목의 매입금액이에요. 평가금만 보이면 손실액을 더하거나 이익을 빼세요.' : undefined
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">{label} ({unit})</label>
@@ -68,19 +68,14 @@ export default function StockPage() {
   const { errors, rangeError, result } = evaluateStock(draft)
   const byPrice = draft.mode === 'price'
   function numberField(field: StockField) {
-    return <StockNumberField field={field} value={draft[field]} error={errors[field]} onChange={text => {
-      if (field === 'rate' && /^[+−-]/.test(text)) {
-        update({ direction: text[0] === '+' ? 'up' : 'down', rate: text.slice(1) })
-      } else {
-        update({ [field]: text })
-      }
-    }} />
+    return <StockNumberField field={field} value={draft[field]} error={errors[field]}
+      onChange={text => update(stockNumberPatch(field, text))} />
   }
   return (
     <div className="calc-page">
       <header>
         <h1 className="font-display text-[22px] font-bold tracking-tight md:text-[26px]">주식 손익 계산기</h1>
-        <p className="mt-1 text-sm text-[color:var(--sub)]">수익률과 평가손익을 계산해요. 손실이 나면 원금 회복에 필요한 상승률도 보여줘요.</p>
+        <p className="mt-1 text-sm text-[color:var(--sub)]">주가나 등락률로 평가손익과 원금 회복에 필요한 상승률을 확인하세요.</p>
         <Link href="/guide/stock-profit-guide" className="mt-2 inline-block text-sm text-[color:var(--brand)] underline underline-offset-4">100만원 투자 손익·회복률 예시</Link>
       </header>
       <section className="glass-card grid gap-4" aria-label="종목 입력">
@@ -103,7 +98,7 @@ export default function StockPage() {
         </div>
         <p className="text-xs leading-relaxed text-[color:var(--sub)]">{byPrice
           ? '소수점 주식도 1주 기준이에요. 평균 매수가는 증권 앱의 ‘내 주식 평균’ 또는 ‘평균단가’를 입력하세요.'
-          : '평균 매수가를 기준으로 비교하고 싶은 등락률을 입력하세요.'}</p>
+          : '평균 매수가 대비 등락률이에요. −8.5%처럼 붙여 넣으면 하락으로 바뀌어요.'}</p>
       </section>
 
       <section aria-label="계산 결과" aria-live="polite" aria-atomic="true" className="result-card">

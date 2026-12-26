@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { buildFaqJsonLd, jsonLd, SITE_URL } from '@/lib/seo'
 import type { OfficialSource } from '@/lib/content-sources'
 
 function SectionHeader({ id, title }: { id: string; title: string }) {
@@ -10,26 +9,15 @@ function SectionHeader({ id, title }: { id: string; title: string }) {
   )
 }
 
-/** FAQ — details/summary + FAQPage JSON-LD */
 export function FAQSection({
   items,
   title = '자주 묻는 질문',
-  pagePath,
 }: {
   items: { q: string; a: string }[]
   title?: string
-  pagePath?: string
 }) {
-  const faqLd = pagePath ? buildFaqJsonLd(items, `${SITE_URL}${pagePath}`) : null
-
   return (
     <section aria-labelledby="faq-heading">
-      {faqLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: jsonLd(faqLd) }}
-        />
-      )}
       <SectionHeader id="faq-heading" title={title} />
       <div className="card divide-y divide-[color:var(--line)] overflow-hidden">
         {items.map(({ q, a }) => (

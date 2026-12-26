@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { Wallet, Briefcase, Landmark, PiggyBank, TrendingUp, KeyRound, Ticket, ArrowRight, Shield, Scale, Lock } from 'lucide-react'
 import HomeGuideHub from '@/components/home/HomeGuideHub'
 import HomeAppShortcut from '@/components/home/HomeAppShortcut'
-import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL, guideTagColors, jsonLd } from '@/lib/seo'
+import { DEFAULT_OG_IMAGE, HOME_UPDATED_AT, SITE_NAME, SITE_URL, guideTagColors, jsonLd } from '@/lib/seo'
 import { buildGoogleAlternates } from '@/lib/seo-platform'
 import { calcSalary } from '@/lib/salary'
 
@@ -22,7 +22,7 @@ const heroPreview = calcSalary({
 const fmtWon = (n: number) => n.toLocaleString('ko-KR')
 
 const homeTitle = '머니핏 계산기 | 연봉 실수령액·퇴직금·대출 이자'
-const homeDescription = '세후 월급과 퇴직금, 대출 상환액, 예금·적금 이자, 주식 투자 손익과 전월세 전환액을 계산하세요. 로또 번호 생성기도 이용할 수 있어요.'
+const homeDescription = '연봉 실수령액과 퇴직금, 대출 이자, 예적금 만기액, 전월세 전환액, 주식 손익을 가입 없이 계산하세요. 로또 당첨번호 조회와 번호 생성도 가능해요.'
 const homeUrl = `${SITE_URL}/`
 
 export const metadata: Metadata = {
@@ -44,7 +44,7 @@ const calculators = [
   {
     href: '/salary',
     label: '연봉 실수령액 계산기',
-    desc: '연봉과 비과세 수당으로 세후 월급 확인',
+    desc: '야간·연장수당을 더한 세후 월급',
     color: '#6bafff',
     Icon: Wallet,
   },
@@ -58,7 +58,7 @@ const calculators = [
   {
     href: '/mortgage',
     label: '대출 이자 계산기',
-    desc: '상환 방식별 월 상환액과 총이자 비교',
+    desc: '월 상환액·총이자와 DSR 한도',
     color: '#5eead4',
     Icon: Landmark,
   },
@@ -86,7 +86,7 @@ const calculators = [
   {
     href: '/stock',
     label: '주식 손익 계산기',
-    desc: '내 종목의 수익률과 원화 손익 확인',
+    desc: '평가손익과 원금 회복에 필요한 상승률',
     color: guideTagColors.투자,
     Icon: TrendingUp,
   },
@@ -103,9 +103,10 @@ const homeStructuredData = {
     },
     {
       '@type': 'CollectionPage', '@id': `${homeUrl}#home`, url: homeUrl, name: homeTitle,
+      description: homeDescription, dateModified: HOME_UPDATED_AT, inLanguage: 'ko-KR',
       isPartOf: { '@id': `${homeUrl}#website` },
       mainEntity: {
-        '@type': 'ItemList', name: '머니핏 계산기 목록',
+        '@type': 'ItemList', name: '머니핏 계산기 목록', numberOfItems: calculators.length,
         itemListElement: calculators.map((calc, index) => ({
           '@type': 'ListItem', position: index + 1, name: calc.label, url: SITE_URL + calc.href,
         })),
@@ -124,7 +125,7 @@ const trustItems = [
   {
     Icon: Scale,
     title: '조건별 금액 비교',
-    desc: '대출 상환 방식·저축 조건·전월세 전환율을 바꿔 비교할 수 있습니다.',
+    desc: '상환 방식이나 저축 기간에 따른 이자 차이를 확인하세요.',
     accent: '#929cf8',
   },
   {

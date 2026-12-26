@@ -1,10 +1,30 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const assert = require('node:assert/strict')
 const { test } = require('node:test')
-const { emptyStockDraft, evaluateStock, restoreStockDraft } = require('../lib/stock')
+const { emptyStockDraft, evaluateStock, restoreStockDraft, stockNumberPatch } = require('../lib/stock')
 
 const holding = { ...emptyStockDraft, principal: '1,000,000', buy: '50,000', current: '55,000' }
 const calculate = patch => evaluateStock({ ...holding, ...patch })
+
+test('증권 앱에서 복사한 원·% 단위와 등락 부호를 처리하되 잘못된 단위와 자릿수는 거부한다', () => {
+  const price = calculate({
+    ...stockNumberPatch('principal', '1,000,000원'),
+    ...stockNumberPatch('buy', '50,000 원'),
+    ...stockNumberPatch('current', '45,750원'),
+  })
+  assert.equal(price.result.profit, -85_000)
+  for (const text of ['-8.5', '−8.5%', ' -8.5 % ', '− 8.5%']) {
+    assert.deepEqual(calculate({ mode: 'rate', ...stockNumberPatch('rate', text) }), price)
+  }
+  assert.equal(calculate({ mode: 'rate', direction: 'down', ...stockNumberPatch('rate', '+8.5%') }).result.profit, 85_000)
+  assert.equal(calculate({ mode: 'rate', direction: 'down', ...stockNumberPatch('rate', '8.5%') }).result.profit, -85_000)
+  for (const text of ['8원', '8.5%%', '-101%', '−8.50001%', '8%5', '−-8%', '1,23%']) {
+    assert.ok(calculate({ mode: 'rate', ...stockNumberPatch('rate', text) }).errors.rate, text)
+  }
+  for (const text of ['100%', '1,23원', '5만원', '-100원', '1.123원']) {
+    assert.ok(calculate(stockNumberPatch('current', text)).errors.current, text)
+  }
+})
 
 test('매수가 대비 상승·보합·하락과 하락 후 원금 회복률을 계산한다', () => {
   assert.deepEqual(calculate({}).result, { profit: 100000, valuation: 1100000, returnPct: 10, recoveryPct: null, returnPctText: '+10%', recoveryPctText: null })

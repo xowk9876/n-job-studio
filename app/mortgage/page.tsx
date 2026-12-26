@@ -217,14 +217,14 @@ export default function MortgagePage() {
                 <div><div className="text-white/50 text-[10.5px]">기존부채 DSR 점유</div><div className="font-bold text-white/80 tabular mt-0.5">{formatPercent(dsrExistingDebt * 12, dsrIncome, 1)}%</div></div>
               </div>
             )}
-            <p className="text-[10.5px] text-white/40 leading-relaxed">원리금균등 상환을 가정한 역산입니다. 위 상환 방식 선택과 별개이며, 스트레스 금리는 실제 이자에 더해지지 않습니다. 2026년 하반기 변동형 주담대 기준 수도권·규제지역 3.0%p, 지방 비규제지역 0.75%p입니다. 신용·기타 대출은 기본 1.5%p에 금리 유형·만기별 예외가 있으며 오피스텔 담보대출은 주담대 방식을 따릅니다. <a href="/guide/dsr-stress-test-2026" className="underline underline-offset-2">DSR 적용 조건</a>과 LTV·지역별 한도·심사 인정 만기를 함께 확인하세요.</p>
+            <p className="text-[10.5px] text-white/40 leading-relaxed">상환 방식 선택과 관계없이 원리금균등으로 한도를 추정해요. 가산금리는 심사에만 쓰여요. 2026년 하반기 변동형 주담대는 수도권·규제지역 3.0%p, 지방 비규제지역 0.75%p예요. <a href="/guide/dsr-stress-test-2026" className="underline underline-offset-2">2027년 상반기 적용 계획과 예외</a></p>
           </div>
         )}
       </div>
 
       <div className="mt-2 flex flex-col gap-8">
         <MortgageExamples />
-        <FAQSection pagePath={CALC_PATH} items={[
+        <FAQSection items={[
           { q: '원리금균등과 원금균등의 차이는?', a: '원리금균등은 원금과 이자를 합친 월 납입액이 거의 같습니다. 원 단위 반올림으로 월별 납입액에 작은 차이가 생길 수 있습니다. 원금균등은 매달 같은 원금과 남은 잔액의 이자를 내므로 초기 부담이 크고 이후 줄어듭니다. 같은 금리·기간이면 원금균등의 총이자가 더 적습니다.' },
           { q: 'DSR 결과가 은행 승인 한도인가요?', a: '아닙니다. 입력 소득·기존 월 상환액·금리·만기로 원리금균등 한도를 역산한 참고값입니다. 은행의 인정 소득, 대출별 DSR 산식, LTV, 지역별 총액 제한과 상품 조건에 따라 승인 한도가 달라집니다.' },
           { q: '스트레스 가산금리를 실제로 더 내나요?', a: '아닙니다. 금리 상승에 대비한 심사 가정입니다. 실제 월 납입액은 약정금리로 계산하며, 고정·혼합·주기형은 스트레스 적용비율이 다를 수 있습니다.' },
@@ -236,7 +236,7 @@ export default function MortgagePage() {
           { title: '월 납입액과 총이자 함께 확인', desc: '만기를 늘리면 월 부담은 낮아져도 총이자가 늘 수 있습니다. 만기일시는 마지막에 상환할 원금도 준비해야 합니다.' },
           { title: '정책대출은 별도 자격 확인', desc: '주택가격·소득·보유주택·자금 용도 등 상품 조건을 주택도시기금 또는 한국주택금융공사에서 확인하세요.' },
         ]} />
-        <OfficialSourcesSection sources={officialSources[CALC_PATH]} />
+        <OfficialSourcesSection sources={officialSources[CALC_PATH]} note={null} />
         <RelatedLinks links={calcSeo.related} guideLink={calcSeo.guide} />
       </div>
     </div>

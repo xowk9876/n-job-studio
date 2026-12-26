@@ -1,6 +1,8 @@
 /** 계산기 공통 범위. 금액은 원 단위로 검사하며 저장된 값에도 같은 기준을 적용한다. */
 export const MAX_MONEY = 1_000_000_000_000
 export const MAX_RATE = 100
+// 한 달에 포함될 수 있는 야간 시간대(22시~다음 날 6시)의 길이. 근로 허용 한도와는 별개다.
+export const MAX_NIGHT_HOURS = 31 * 8
 
 export function inRange(value: number, min = 0, max = MAX_MONEY): boolean {
   return Number.isFinite(value) && value >= min && value <= max
@@ -21,7 +23,7 @@ export function mergeStoredInputs<T extends object>(persisted: unknown, current:
     annualRate: [0, MAX_RATE], conversionRate: [0.001, MAX_RATE],
     dsrStress: [0, 3],
     years: [1, 50], months: [1, 600], dependents: [1, 11], children: [0, 10],
-    overtimeHours: [0, 80], nightHours: [0, 40], holidayHours: [0, 248], holidayOver8Hours: [0, 248],
+    overtimeHours: [0, 80], nightHours: [0, MAX_NIGHT_HOURS], holidayHours: [0, 248], holidayOver8Hours: [0, 248],
   }
   const enums: Record<string, readonly string[]> = {
     type: ['deposit', 'savings'].includes(String((current as Record<string, unknown>).type))
