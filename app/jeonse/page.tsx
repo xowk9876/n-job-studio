@@ -172,7 +172,7 @@ export default function JeonsePage() {
 
       <div className="mt-2 flex flex-col gap-8">
         <JeonseExamples />
-        <FAQSection pagePath={CALC_PATH} items={[
+        <FAQSection items={[
           { q: '법정 전환율은 양방향 모두 적용되나요?', a: '법정 상한은 보증금을 월차임으로 전환하는 경우의 기준으로, 기준금리 + 2%p와 연 10% 중 낮은 값입니다. 월세를 전세로 역산한 금액을 법정 보증금으로 볼 수는 없습니다. 신규 계약·갱신·조건 변경 여부에 따라 적용 범위를 확인하세요.' },
           { q: '표시된 상한은 언제 기준인가요?', a: `${BASE_RATE_EFFECTIVE_DATE}부터 한국은행 기준금리는 연 ${DEFAULT_BASE_RATE.toFixed(2)}%이고, 보증금을 월세로 바꾸는 법정 상한은 연 ${DEFAULT_CONVERSION_RATE.toFixed(2)}%입니다.` },
           { q: '전세가율이 낮으면 보증금이 안전한가요?', a: '아닙니다. 이 화면은 보증금÷입력 시세만 계산하며 선순위 채권, 다른 임차보증금, 체납과 경매 낙찰가를 반영하지 않습니다. HUG 보증한도는 인정 주택가격의 90%에서 선순위채권 등을 차감하고 다른 가입 조건도 확인합니다.' },

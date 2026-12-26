@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useSalaryStore } from '@/store'
 import { usePersistRehydrate } from '@/hooks/usePersistRehydrate'
 import { calcSalary, MIN_HOURLY_WAGE_2026 } from '@/lib/salary'
+import { MAX_NIGHT_HOURS } from '@/lib/input-validation'
 import { ChevronDown, AlertTriangle } from 'lucide-react'
 import NumericInput, { InputCorrection, useNumericInputErrors } from '@/components/ui/NumericInput'
 import { FAQSection, ExamplesSection, TipsSection, OfficialSourcesSection, RelatedLinks } from '@/components/ui/PageContent'
@@ -132,7 +133,7 @@ export default function SalaryPage() {
             <p className="text-xs text-[color:var(--sub)]">예: 서로 다른 휴일에 8시간씩 일했다면 이내 16시간·초과 0시간입니다. 한 휴일에 10시간이면 이내 8시간·초과 2시간입니다.</p>
             {[
               { id: 'salary-overtime', label: '연장근로 (×1.5)', val: s.overtimeHours, pay: r.overtimePay, max: 80, onChange: (v:number) => s.set({ overtimeHours: v }) },
-              { id: 'salary-night', label: '야간근로 (22~06시, +0.5)', val: s.nightHours, pay: r.nightPay, max: 40, onChange: (v:number) => s.set({ nightHours: v }) },
+              { id: 'salary-night', label: '월 야간근로 (22~06시, +0.5)', val: s.nightHours, pay: r.nightPay, max: MAX_NIGHT_HOURS, onChange: (v:number) => s.set({ nightHours: v }) },
               { id: 'salary-holiday', label: '휴일별 8시간 이내의 월 합계 (×1.5)', val: s.holidayHours, pay: r.holidayBasePay, max: 248, onChange: (v:number) => s.set({ holidayHours: v, holidayReviewRequired: false }) },
               { id: 'salary-holiday-extra', label: '휴일별 8시간 초과분의 월 합계 (×2)', val: s.holidayOver8Hours, pay: r.holidayExtraPay, max: 248, onChange: (v:number) => s.set({ holidayOver8Hours: v, holidayReviewRequired: false }) },
             ].map(row => (
@@ -198,7 +199,7 @@ export default function SalaryPage() {
       {/* 하단 참고 자료 */}
       <div className="mt-6 flex flex-col gap-8">
         <ExamplesSection title="연봉별 월 실수령액 (본인 1인)" items={salaryExamples} />
-        <FAQSection pagePath={CALC_PATH} items={[
+        <FAQSection items={[
           { q: '어떤 기준으로 실수령액을 계산하나요?', a: '2026년 4대보험과 2026.2.27 개정 근로소득 간이세액표의 원천징수 100% 기준을 적용합니다. 자녀 공제 후 월 소득세가 1,000원 미만이면 원천징수액은 0원입니다. 국민연금 상·하한은 2026년 7월 이후 기준입니다. 신고 보수, 보험료 정산, 상여금과 연말정산 공제에 따라 실제 급여명세서와 달라질 수 있습니다.' },
           { q: '부양가족과 자녀 수는 어떻게 입력하나요?', a: '공제대상 가족 수에는 본인을 포함하세요. 연령·소득 등 기본공제 요건을 충족하는 가족 중 8~20세 자녀 수를 별도로 입력합니다. 월 간이세액표의 자녀 차감액과 연말정산 자녀세액공제는 구분해야 합니다.' },
           { q: '식대·차량유지비는 모두 비과세인가요?', a: '아닙니다. 식대와 자가운전보조금은 각각 월 20만원 한도와 법정 요건을 충족한 실제 지급분만 비과세로 입력하세요. 식사 제공 여부, 업무용 차량 사용과 비용 정산 방식 등은 급여 담당자에게 확인하세요.' },

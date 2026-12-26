@@ -72,6 +72,8 @@ test('계산기마다 첫 HTML에 해당 계산기와 탐색 경로가 한 번�
     assert.equal(applications.length, 1, calculatorPath)
     assert.equal(applications[0].url, url)
     assert.equal(applications[0].description, metadata.description)
+    const guide = guideItems.find(item => item.calculatorPath === calculatorPath)
+    assert.equal(applications[0].subjectOf['@id'], SITE_URL + '/guide/' + guide.slug + '#article')
     assert.equal(breadcrumbs.length, 1)
     assert.equal(breadcrumbs[0].itemListElement.at(-1).item, url)
     assert.equal(metadata.alternates.canonical, url)
@@ -142,21 +144,45 @@ test('전월세 예시는 남기는 보증금과 전환하는 차액을 구분�
 
 test('변경한 계산기와 사용법의 날짜를 사이트맵과 구조화 데이터에 반영한다', () => {
   const { default: sitemap } = require('../app/sitemap')
-  const { buildWebApplicationJsonLd, CONTENT_UPDATED_AT, COPY_UPDATED_AT, SALARY_GUIDE_UPDATED_AT } = require('../lib/seo')
+  const { buildWebApplicationJsonLd, CONTENT_UPDATED_AT, dsrGuide, SALARY_GUIDE_UPDATED_AT } = require('../lib/seo')
   for (const path of ['/jeonse', '/salary', '/savings', '/severance', '/mortgage', '/lotto', '/stock']) {
     const unchanged = { '/jeonse': '2026-12-17', '/savings': '2026-12-17', '/severance': '2026-12-07' }
-    const updated = unchanged[path] ?? '2026-12-21'
+    const updated = unchanged[path] ?? '2026-12-27'
     assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, updated)
     assert.equal(buildWebApplicationJsonLd({ path, name: path, description: path }).dateModified, updated)
   }
-  for (const path of ['/guide', '/guide/stock-profit-guide']) {
-    assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2026-12-07')
+  for (const path of ['/', '/guide']) {
+    assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2026-12-27')
   }
+  assert.equal(sitemap().find(item => item.url === SITE_URL + '/guide/stock-profit-guide').lastModified, '2026-12-07')
   for (const path of ['/guide/severance-calculation-guide', '/privacy-policy']) {
     assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2026-12-06')
   }
   assert.equal(sitemap().find(item => item.url === SITE_URL + '/guide/lotto-tax-guide').lastModified, '2026-11-24')
-  assert.equal(sitemap().find(item => item.url === SITE_URL + '/guide/dsr-stress-test-2026').lastModified, COPY_UPDATED_AT)
+  assert.equal(sitemap().find(item => item.url === SITE_URL + '/guide/dsr-stress-test-2026').lastModified, dsrGuide.updatedAt)
   assert.equal(sitemap().find(item => item.url === SITE_URL + '/guide/2026-salary-tax-guide').lastModified, SALARY_GUIDE_UPDATED_AT)
   assert.equal(sitemap().find(item => item.url === SITE_URL + '/contact').lastModified, CONTENT_UPDATED_AT)
+})
+
+test('FAQ는 검색용으로 본문을 복제하지 않고 읽을 수 있는 문답을 남긴다', () => {
+  const { FAQSection } = require('../components/ui/PageContent')
+  const html = renderToStaticMarkup(createElement(FAQSection, {
+    items: [{ q: '가산금리를 더 내나요?', a: '한도 심사에만 적용합니다.' }],
+  }))
+  assert.match(html, /<summary[^>]*>.*가산금리를 더 내나요/)
+  assert.equal(html.split('한도 심사에만 적용합니다.').length, 2)
+  assert.doesNotMatch(html, /FAQPage|application\/ld\+json/)
+})
+
+test('DSR 가이드는 올해 적용 금리와 다음 반기 운영 계획을 구분한다', () => {
+  const { default: Guide, metadata } = require('../app/guide/dsr-stress-test-2026/page')
+  const { dsrGuide, guideRssBodies } = require('../lib/seo')
+  const html = renderToStaticMarkup(createElement(Guide))
+  assert.equal(metadata.description, dsrGuide.description)
+  assert.ok(html.includes('2026년 12월 10일'))
+  assert.ok(html.includes('2027년 1월 1일부터 6월 30일까지'))
+  assert.ok(html.includes('0.75%p는 2026년 하반기 기준'))
+  assert.ok(html.includes('newsId=156793168'))
+  assert.ok(html.includes('https://portal.kfb.or.kr/compare/stress_loan.php'))
+  assert.ok(guideRssBodies[dsrGuide.slug].includes('2027년 상반기'))
 })

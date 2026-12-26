@@ -209,6 +209,17 @@ test('two 8-hour holidays do not become one 16-hour holiday', () => {
   assert.equal(calcSalary({ ...base, holidayHours: 16 }).holidayPay, 480_000)
   assert.equal(calcSalary({ ...base, holidayHours: 8, holidayOver8Hours: 2 }).holidayPay, 320_000)
 })
+test('월 야간근로가 40시간을 넘어도 입력값과 야간수당을 유지한다', () => {
+  const input = { ...salary, annualSalary: 50_160_000 }
+  for (const nightHours of [0, 40, 41, 80, 248]) {
+    const result = calcSalary({ ...input, nightHours })
+    assert.equal(result.nightPay, nightHours * 10_000)
+    assert.equal(result.monthlyGross, 4_180_000 + result.nightPay)
+    assert.equal(mergeStoredInputs({ nightHours }, input).nightHours, nightHours)
+  }
+  assert.ok(calcSalary({ ...input, nightHours: 249 }).error)
+  assert.equal(mergeStoredInputs({ nightHours: 249 }, input).nightHours, 0)
+})
 test('severance uses next day of last work as the retirement date and keeps daily precision', () => {
   const result = calcSeverance(retirement)
   assert.equal(result.averageDailyWage, 10_500_000 / 89)

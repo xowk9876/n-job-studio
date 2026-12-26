@@ -4,15 +4,15 @@ import { buildGoogleAlternates, formatPageTitle, SITE_NAME, SITE_URL } from '@/l
 export { SITE_NAME, SITE_URL }
 export const CONTENT_UPDATED_AT = '2026-10-31' as const
 export const SEO_UPDATED_AT = '2026-11-06' as const
-export const COPY_UPDATED_AT = '2026-11-13' as const
+export const HOME_UPDATED_AT = '2026-12-27' as const
 export const calculatorUpdatedAt: Record<string, string> = {
-  '/salary': '2026-12-21',
-  '/mortgage': '2026-12-21',
+  '/salary': '2026-12-27',
+  '/mortgage': '2026-12-27',
   '/severance': '2026-12-07',
   '/savings': '2026-12-17',
-  '/stock': '2026-12-21',
+  '/stock': '2026-12-27',
   '/jeonse': '2026-12-17',
-  '/lotto': '2026-12-21',
+  '/lotto': '2026-12-27',
 }
 export const SEVERANCE_GUIDE_UPDATED_AT = '2026-12-06' as const
 export const SALARY_GUIDE_UPDATED_AT = '2026-11-06' as const
@@ -47,17 +47,19 @@ export const stockGuide = {
   updatedAt: '2026-12-07',
 } as const
 
+export const dsrGuide = {
+  slug: 'dsr-stress-test-2026',
+  title: '스트레스 DSR 계산 예시와 2027년 상반기 적용 계획',
+  description: '같은 소득과 대출 기간에서 가산금리에 따라 한도가 얼마나 달라지는지 비교합니다. 2026년 하반기 금리와 2027년 상반기 지방 주담대 적용 계획을 구분해 설명합니다.',
+  tag: '대출',
+  calculatorPath: '/mortgage',
+  updatedAt: '2026-12-27',
+} as const
+
 export const guideItems = [
   stockGuide,
   salaryGuide,
-  {
-    slug: 'dsr-stress-test-2026',
-    title: '2026 스트레스 DSR 적용 기준과 계산 예시',
-    description: '스트레스 금리가 실제 이자와 다른 이유, 지역·금리 유형별 적용 조건과 원리금균등 기준 한도 예시를 설명합니다.',
-    tag: '대출',
-    calculatorPath: '/mortgage',
-    updatedAt: COPY_UPDATED_AT,
-  },
+  dsrGuide,
   {
     slug: 'severance-calculation-guide',
     title: '퇴직금 계산 공식과 실전 예시',
@@ -152,22 +154,6 @@ export function getCalculatorLinks(path: string) {
   }
 }
 
-export function buildFaqJsonLd(items: { q: string; a: string }[], pageUrl: string) {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    '@id': `${pageUrl}#faq`,
-    mainEntity: items.map(({ q, a }) => ({
-      '@type': 'Question',
-      name: q,
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: a,
-      },
-    })),
-  }
-}
-
 export function buildWebApplicationJsonLd(input: {
   path: string
   name: string
@@ -199,6 +185,7 @@ export function buildWebApplicationJsonLd(input: {
       ? {
           subjectOf: {
             '@type': 'Article',
+            '@id': `${SITE_URL}${input.guidePath}#article`,
             url: `${SITE_URL}${input.guidePath}`,
           },
         }

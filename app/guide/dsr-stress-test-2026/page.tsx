@@ -1,13 +1,9 @@
 import type { Metadata } from 'next'
 import GuideArticle from '@/components/guide/GuideArticle'
 import { calcDsrLimit } from '@/lib/mortgage'
-import { buildGuideMetadata, COPY_UPDATED_AT } from '@/lib/seo'
+import { buildGuideMetadata, dsrGuide } from '@/lib/seo'
 
-const slug = 'dsr-stress-test-2026'
-const title = '2026 스트레스 DSR 적용 기준과 계산 예시'
-const description =
-  '스트레스 금리가 실제 이자와 다른 이유, 지역·금리 유형별 적용 조건과 원리금균등 기준 한도 예시를 설명합니다.'
-const updatedAt = COPY_UPDATED_AT
+const { slug, title, description, updatedAt } = dsrGuide
 const exampleRates = [0, 0.75, 1.5, 3].map(stressBps => ({
   stressBps,
   ...calcDsrLimit({ annualIncome: 60_000_000, existingDebtMonthlyPmt: 0, annualRate: 4, years: 30, stressBps, dsrCap: 40 }),
@@ -24,6 +20,7 @@ export default function Page() {
       tag="대출"
       tagColor="#5eead4"
       updatedAt={updatedAt}
+      sourceNote="계약일과 대출 유형에 따라 적용 조건이 달라집니다."
       related={[
         { href: '/mortgage', label: '대출 이자 계산기' },
         { href: '/guide/isa-vs-regular-savings', label: 'ISA 비과세 조건과 세금 비교' },
@@ -36,18 +33,23 @@ export default function Page() {
       </section>
 
       <section>
-        <h2>2026년 하반기 적용 기준</h2>
+        <h2>2026년 7월 1일~12월 31일 적용 금리</h2>
         <p>3단계는 2025년 7월부터 시행 중입니다. 아래는 변동형 대출의 기준이며, 혼합형·주기형은 고정기간 또는 금리변동주기와 만기의 비중에 따라 적용비율이 달라집니다.</p>
         <table>
           <thead><tr><th>구분</th><th>가산금리 기준</th><th>확인할 조건</th></tr></thead>
           <tbody>
             <tr><td>수도권·규제지역 주담대</td><td>3.0%p</td><td>금리 유형·경과규정</td></tr>
-            <tr><td>지방 비규제지역 주담대</td><td>0.75%p</td><td>2단계 적용 유예: 2026.12.31까지</td></tr>
+            <tr><td>지방 비규제지역 주담대</td><td>0.75%p</td><td>2단계 적용 · 기본 금리의 50%</td></tr>
             <tr><td>신용·기타 대출</td><td>기본 1.5%p</td><td>신용대출 총잔액·고정금리 만기 확인, 오피스텔은 주담대 방식</td></tr>
           </tbody>
         </table>
         <p>신용대출은 기존 대출과 신규 신청액을 합한 총잔액이 1억원을 초과할 때 스트레스 금리를 적용합니다. 신용·기타 대출 중 고정금리이면서 만기가 5년 이상이면 미적용, 3년 이상 5년 미만이면 기본 금리의 60%(0.90%p)를 적용합니다. 오피스텔 담보대출은 주택담보대출의 금리 적용 방식을 따릅니다.</p>
-        <p><a href="https://portal.kfb.or.kr/compare/stress_loan.php" target="_blank" rel="noopener noreferrer">은행연합회 스트레스금리 공시</a>(2026.6.30 공시, 2026.7.1~12.31 적용)를 2026.11.13에 확인했습니다. 지역 구분, 상품별 적용비율, 계약·신청 시점에 따른 경과규정은 <a href="https://better.fsc.go.kr/fsc_new/status/adminMap/OpertnDetail.do?muNo=145&postNo=4215&stNo=11" target="_blank" rel="noopener noreferrer">금융위원회 하반기 행정지도</a>와 금융기관 안내를 함께 확인하세요.</p>
+      </section>
+
+      <section>
+        <h2>2027년 상반기 지방 주담대에 적용할 기준</h2>
+        <p>금융위원회는 2026년 12월 10일, 수도권 밖 비규제지역 주택담보대출에 2027년 1월 1일부터 6월 30일까지 2단계를 유지할 계획이라고 밝혔습니다. 변동형은 기본 스트레스 금리의 50%를 적용하는 방식입니다.</p>
+        <p><strong>위 표의 0.75%p는 2026년 하반기 기준입니다.</strong> 2027년에 대출을 신청한다면 은행연합회의 해당 반기 공시에서 가산금리를 확인하세요.</p>
       </section>
 
       <section>

@@ -24,6 +24,19 @@ export const stockFields = {
 } as const
 export type StockField = keyof typeof stockFields
 
+/** 증권 앱에서 복사한 값은 해당 입력란의 단위만 떼고, 부호는 변동 방향으로 옮긴다. */
+export function stockNumberPatch(field: StockField, text: string): Partial<StockDraft> {
+  const trimmed = text.trim()
+  const value = trimmed.endsWith(stockFields[field].unit) && /\d/.test(trimmed)
+    ? trimmed.slice(0, -1).trimEnd()
+    : text
+  if (field === 'rate' && /^[+−-]/.test(value.trimStart())) {
+    const signed = value.trimStart()
+    return { direction: signed[0] === '+' ? 'up' : 'down', rate: signed.slice(1).trimStart() }
+  }
+  return { [field]: value }
+}
+
 export function restoreStockDraft(saved: unknown): StockDraft {
   const restored = { ...emptyStockDraft }
   if (typeof saved !== 'object' || !saved) return restored
