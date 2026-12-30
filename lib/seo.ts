@@ -4,18 +4,18 @@ import { buildGoogleAlternates, formatPageTitle, SITE_NAME, SITE_URL } from '@/l
 export { SITE_NAME, SITE_URL }
 export const CONTENT_UPDATED_AT = '2026-10-31' as const
 export const SEO_UPDATED_AT = '2026-11-06' as const
-export const HOME_UPDATED_AT = '2026-12-27' as const
+export const HOME_UPDATED_AT = '2026-12-31' as const
 export const calculatorUpdatedAt: Record<string, string> = {
-  '/salary': '2026-12-27',
+  '/salary': '2026-12-31',
   '/mortgage': '2026-12-27',
   '/severance': '2026-12-07',
   '/savings': '2026-12-17',
-  '/stock': '2026-12-27',
+  '/stock': '2026-12-31',
   '/jeonse': '2026-12-17',
   '/lotto': '2026-12-27',
 }
 export const SEVERANCE_GUIDE_UPDATED_AT = '2026-12-06' as const
-export const SALARY_GUIDE_UPDATED_AT = '2026-11-06' as const
+export const SALARY_GUIDE_UPDATED_AT = '2026-12-31' as const
 export const LOTTO_GUIDE_UPDATED_AT = '2026-11-24' as const
 
 /** 가이드 태그별 UI·스키마 accent (sitemap/메타와 동기화) */
@@ -31,8 +31,8 @@ export const DEFAULT_OG_IMAGE = `${SITE_URL}/opengraph-image`
 
 export const salaryGuide = {
   slug: '2026-salary-tax-guide',
-  title: '2026년 연봉 실수령액표와 세후 월급 계산 기준',
-  description: '연봉 3천만~1억 원의 예상 세후 월급을 같은 조건으로 비교하세요. 4대보험과 근로소득세가 어떻게 공제되는지 연봉 5천만 원 사례로 설명합니다.',
+  title: '2026·2027년 연봉 실수령액표와 세후 월급 비교',
+  description: '연봉 3천만~1억 원의 2026년 하반기와 2027년 상반기 예상 월급을 비교하세요. 연봉 5천만 원의 국민연금과 장기요양보험료 차이도 확인할 수 있습니다.',
   tag: '세금',
   calculatorPath: '/salary',
   updatedAt: SALARY_GUIDE_UPDATED_AT,
@@ -40,11 +40,11 @@ export const salaryGuide = {
 
 export const stockGuide = {
   slug: 'stock-profit-guide',
-  title: '주식 손익 계산기 사용법',
-  description: '투자원금과 주가로 평가손익을 구하고, 등락률만 알 때 손익을 계산하는 방법을 100만원 투자 예시로 확인하세요.',
+  title: '주식 투자원금 구하는 법과 수익률 계산 예시',
+  description: '증권 앱의 평가금과 손익으로 매입금액을 구하세요. 소수점 주식의 평균단가 입력법과 하락 후 원금 회복에 필요한 상승률을 예시로 설명합니다.',
   tag: '투자',
   calculatorPath: '/stock',
-  updatedAt: '2026-12-07',
+  updatedAt: '2026-12-31',
 } as const
 
 export const dsrGuide = {
@@ -125,7 +125,7 @@ export const calculatorRelatedLinks: Record<string, SeoLink[]> = {
     { href: '/salary', label: '연봉 실수령액' },
     { href: '/mortgage', label: '대출 이자' },
     { href: '/severance', label: '퇴직금' },
-    { href: '/jeonse', label: '전월세 전환' },
+    { href: '/stock', label: '주식 손익' },
   ],
   '/jeonse': [
     { href: '/salary', label: '연봉 실수령액' },
@@ -137,7 +137,7 @@ export const calculatorRelatedLinks: Record<string, SeoLink[]> = {
     { href: '/salary', label: '연봉 실수령액' },
     { href: '/savings', label: '적금 이자' },
     { href: '/mortgage', label: '대출 이자' },
-    { href: '/severance', label: '퇴직금' },
+    { href: '/stock', label: '주식 손익' },
   ],
 }
 

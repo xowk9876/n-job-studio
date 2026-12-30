@@ -1,16 +1,16 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Wallet, Briefcase, Landmark, PiggyBank, TrendingUp, KeyRound, Ticket, ArrowRight, Shield, Scale, Lock } from 'lucide-react'
+import SalaryPreview from '@/components/home/SalaryPreview'
 import HomeGuideHub from '@/components/home/HomeGuideHub'
 import HomeAppShortcut from '@/components/home/HomeAppShortcut'
 import { DEFAULT_OG_IMAGE, HOME_UPDATED_AT, SITE_NAME, SITE_URL, guideTagColors, jsonLd } from '@/lib/seo'
 import { buildGoogleAlternates } from '@/lib/seo-platform'
 import { calcSalary } from '@/lib/salary'
 
-// 히어로 우측 미리보기 — 연봉 5,000만원·본인 1인·수당 0 기준 실제 calcSalary 결과(SSR 산출, Zero Hallucination)
-const HERO_PREVIEW_ANNUAL = 50_000_000
-const heroPreview = calcSalary({
-  annualSalary: HERO_PREVIEW_ANNUAL,
+// 세액표는 서버에서만 읽고 연도별 산출 결과만 전달한다.
+const heroInput = {
+  annualSalary: 50_000_000,
   dependents: 1,
   children: 0,
   overtimeHours: 0,
@@ -18,8 +18,11 @@ const heroPreview = calcSalary({
   holidayHours: 0,
   mealAllowance: 0,
   transportAllowance: 0,
-})
-const fmtWon = (n: number) => n.toLocaleString('ko-KR')
+}
+const heroPreviews = {
+  2026: calcSalary(heroInput, 2026),
+  2027: calcSalary(heroInput, 2027),
+}
 
 const homeTitle = '머니핏 계산기 | 연봉 실수령액·퇴직금·대출 이자'
 const homeDescription = '연봉 실수령액과 퇴직금, 대출 이자, 예적금 만기액, 전월세 전환액, 주식 손익을 가입 없이 계산하세요. 로또 당첨번호 조회와 번호 생성도 가능해요.'
@@ -44,7 +47,7 @@ const calculators = [
   {
     href: '/salary',
     label: '연봉 실수령액 계산기',
-    desc: '야간·연장수당을 더한 세후 월급',
+    desc: '2026·2027년 세후 월급 비교',
     color: '#6bafff',
     Icon: Wallet,
   },
@@ -119,7 +122,7 @@ const trustItems = [
   {
     Icon: Shield,
     title: '계산 근거 안내',
-    desc: '2026년 4대보험 요율·간이세액표·근로기준법을 반영합니다.',
+    desc: '보험료와 세금 계산에 적용한 기준을 확인하세요.',
     accent: '#6bafff',
   },
   {
@@ -172,59 +175,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <aside className="home-hero__col-preview" aria-label="연봉 5,000만원 기준 월 실수령액 미리보기">
-            <div className="home-hero__preview-card">
-              <p className="home-hero__preview-header">
-                월 실수령액 예시 · 연봉 5,000만원
-              </p>
-              <p className="home-hero__preview-amount tabular">
-                {fmtWon(heroPreview.monthlyNet)}
-                <span className="home-hero__preview-unit">원</span>
-              </p>
-
-              <div className="home-hero__preview-stats">
-                <div className="home-hero__preview-stat">
-                  <span className="home-hero__preview-stat-label">세전 월급</span>
-                  <span className="home-hero__preview-stat-value tabular">{fmtWon(heroPreview.monthlyGross)}원</span>
-                </div>
-                <div className="home-hero__preview-stat">
-                  <span className="home-hero__preview-stat-label">연 실수령</span>
-                  <span className="home-hero__preview-stat-value tabular">{fmtWon(heroPreview.annualNet)}원</span>
-                </div>
-                <div className="home-hero__preview-stat">
-                  <span className="home-hero__preview-stat-label">총 공제</span>
-                  <span className="home-hero__preview-stat-value home-hero__preview-stat-value--negative tabular">
-                    −{fmtWon(heroPreview.totalDeduction)}원
-                  </span>
-                </div>
-              </div>
-
-              <div className="home-hero__preview-chips">
-                <div className="home-hero__preview-chip">
-                  <span className="home-hero__preview-chip-label">국민연금 4.75%</span>
-                  <span className="home-hero__preview-chip-value tabular" style={{ color: '#3ee0a5' }}>
-                    {fmtWon(heroPreview.pension)}원
-                  </span>
-                </div>
-                <div className="home-hero__preview-chip">
-                  <span className="home-hero__preview-chip-label">건강보험 3.595%</span>
-                  <span className="home-hero__preview-chip-value tabular" style={{ color: '#6bafff' }}>
-                    {fmtWon(heroPreview.health)}원
-                  </span>
-                </div>
-                <div className="home-hero__preview-chip">
-                  <span className="home-hero__preview-chip-label">근로소득세</span>
-                  <span className="home-hero__preview-chip-value tabular" style={{ color: '#fcc73e' }}>
-                    {fmtWon(heroPreview.incomeTax)}원
-                  </span>
-                </div>
-                <div className="home-hero__preview-chip">
-                  <span className="home-hero__preview-chip-label">예시 조건</span>
-                  <span className="home-hero__preview-chip-value" style={{ color: '#c4cbff' }}>본인 1인 · 수당 없음</span>
-                </div>
-              </div>
-            </div>
-          </aside>
+          <SalaryPreview previews={heroPreviews} />
         </div>
       </section>
 

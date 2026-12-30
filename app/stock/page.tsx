@@ -21,7 +21,7 @@ function StockNumberField({ field, value, onChange, error }: {
   const { label, unit, places, placeholder } = stockFields[field]
   const rememberCaret = useNumericCaret()
   const id = 'stock-' + field
-  const hint = field === 'principal' ? '이 종목의 매입금액이에요. 평가금만 보이면 손실액을 더하거나 이익을 빼세요.' : undefined
+  const hint = field === 'principal' ? '이 종목을 산 금액이에요. 평가금이 80만원이고 손실이 20만원이면 100만원을 입력하세요.' : undefined
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">{label} ({unit})</label>
@@ -75,8 +75,8 @@ export default function StockPage() {
     <div className="calc-page">
       <header>
         <h1 className="font-display text-[22px] font-bold tracking-tight md:text-[26px]">주식 손익 계산기</h1>
-        <p className="mt-1 text-sm text-[color:var(--sub)]">주가나 등락률로 평가손익과 원금 회복에 필요한 상승률을 확인하세요.</p>
-        <Link href="/guide/stock-profit-guide" className="mt-2 inline-block text-sm text-[color:var(--brand)] underline underline-offset-4">100만원 투자 손익·회복률 예시</Link>
+        <p className="mt-1 text-sm text-[color:var(--sub)]">주가나 등락률로 손익과 원금 회복률을 계산해요.</p>
+        <Link href="/guide/stock-profit-guide" className="mt-2 inline-block text-sm text-[color:var(--brand)] underline underline-offset-4">평가금에서 투자원금 구하는 법</Link>
       </header>
       <section className="glass-card grid gap-4" aria-label="종목 입력">
         <Choice title="계산 방식" name="stock-mode" options={[[ 'price', '주가로 계산' ], [ 'rate', '등락률로 계산' ]]}
@@ -97,8 +97,8 @@ export default function StockPage() {
           </>}
         </div>
         <p className="text-xs leading-relaxed text-[color:var(--sub)]">{byPrice
-          ? '소수점 주식도 1주 기준이에요. 평균 매수가는 증권 앱의 ‘내 주식 평균’ 또는 ‘평균단가’를 입력하세요.'
-          : '평균 매수가 대비 등락률이에요. −8.5%처럼 붙여 넣으면 하락으로 바뀌어요.'}</p>
+          ? '소수점 주식도 ‘내 주식 평균’과 현재가를 1주 기준 원화로 입력하세요.'
+          : '내 수익률을 입력하세요. −8.5%처럼 붙여 넣으면 하락으로 바뀌어요.'}</p>
       </section>
 
       <section aria-label="계산 결과" aria-live="polite" aria-atomic="true" className="result-card">
