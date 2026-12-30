@@ -7,10 +7,10 @@ import { SITE_URL } from '@/lib/seo'
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: '머니핏 계산기 — 2026 한국 재테크 계산기',
+    name: '머니핏 계산기',
     short_name: '머니핏 계산기',
     description:
-      '예상 금액과 적용 기준을 확인하는 한국 재테크 계산기. 연봉 실수령액, 대출 이자, 퇴직금, 적금, 주식 손익, 전월세, 로또까지 무료.',
+      '연봉 실수령액, 퇴직금, 대출 이자, 예적금, 전월세, 주식 손익과 로또 당첨금 계산',
     start_url: '/',
     scope: '/',
     display: 'standalone',
@@ -30,7 +30,7 @@ export default function manifest(): MetadataRoute.Manifest {
       {
         name: '연봉 실수령액 계산',
         short_name: '연봉',
-        description: '2026년 4대보험·소득세 기준 세후 월급 즉시 계산',
+        description: '보험료와 소득세를 뺀 세후 월급 계산',
         url: '/salary',
         icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
       },

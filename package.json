@@ -12,7 +12,7 @@
     "check": "npm run build && npm run lint && npm audit"
   },
   "dependencies": {
-    "lucide-react": "1.96.0",
+    "lucide-react": "1.97.0",
     "next": "16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -31,7 +31,7 @@
   "overrides": {
     "postcss": "^8.5.31",
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "^11.0.10"
+      "minimatch": "11.0.31"
     }
   },
   "engines": {

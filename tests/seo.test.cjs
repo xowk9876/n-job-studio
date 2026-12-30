@@ -146,15 +146,15 @@ test('변경한 계산기와 사용법의 날짜를 사이트맵과 구조화 �
   const { default: sitemap } = require('../app/sitemap')
   const { buildWebApplicationJsonLd, CONTENT_UPDATED_AT, dsrGuide, SALARY_GUIDE_UPDATED_AT } = require('../lib/seo')
   for (const path of ['/jeonse', '/salary', '/savings', '/severance', '/mortgage', '/lotto', '/stock']) {
-    const unchanged = { '/jeonse': '2026-12-17', '/savings': '2026-12-17', '/severance': '2026-12-07' }
-    const updated = unchanged[path] ?? '2026-12-27'
+    const unchanged = { '/lotto': '2026-12-27', '/mortgage': '2026-12-27', '/jeonse': '2026-12-17', '/savings': '2026-12-17', '/severance': '2026-12-07' }
+    const updated = unchanged[path] ?? '2026-12-31'
     assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, updated)
     assert.equal(buildWebApplicationJsonLd({ path, name: path, description: path }).dateModified, updated)
   }
   for (const path of ['/', '/guide']) {
-    assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2026-12-27')
+    assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2026-12-31')
   }
-  assert.equal(sitemap().find(item => item.url === SITE_URL + '/guide/stock-profit-guide').lastModified, '2026-12-07')
+  assert.equal(sitemap().find(item => item.url === SITE_URL + '/guide/stock-profit-guide').lastModified, '2026-12-31')
   for (const path of ['/guide/severance-calculation-guide', '/privacy-policy']) {
     assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2026-12-06')
   }
@@ -185,4 +185,34 @@ test('DSR 가이드는 올해 적용 금리와 다음 반기 운영 계획을 �
   assert.ok(html.includes('newsId=156793168'))
   assert.ok(html.includes('https://portal.kfb.or.kr/compare/stress_loan.php'))
   assert.ok(guideRssBodies[dsrGuide.slug].includes('2027년 상반기'))
+})
+
+test('연봉표의 6개 구간은 같은 조건의 기간별 계산 결과를 보여준다', () => {
+  const { default: Guide } = require('../app/guide/2026-salary-tax-guide/page')
+  const { calcSalary } = require('../lib/salary')
+  const html = renderToStaticMarkup(createElement(Guide))
+  const table = html.split('<tbody>')[1].split('</tbody>')[0]
+  const rows = table.match(/<tr>.*?<\/tr>/g)
+  assert.equal(rows.length, 6)
+  for (const [index, annual] of [3000, 4000, 5000, 6000, 8000, 10000].entries()) {
+    const inputs = {
+      annualSalary: annual * 10_000, dependents: 1, children: 0, mealAllowance: 200_000,
+      transportAllowance: 0, overtimeHours: 0, nightHours: 0, holidayHours: 0,
+    }
+    const amounts = [2026, 2027].map(year => calcSalary(inputs, year).monthlyNet.toLocaleString('ko-KR') + '원')
+    assert.deepEqual(Array.from(rows[index].matchAll(/<td>(.*?)<\/td>/g), m => m[1]), amounts)
+  }
+  assert.match(html, /2027년 상반기/)
+  assert.match(html, /2026년 2월 27일/)
+})
+
+test('예적금·로또에서 주식 손익으로 이동하고 매입금액과 손실 예시를 확인할 수 있다', () => {
+  const { calculatorRelatedLinks } = require('../lib/seo')
+  for (const path of ['/savings', '/lotto']) {
+    assert.equal(calculatorRelatedLinks[path].filter(link => link.href === '/stock').length, 1)
+  }
+  const { default: Guide } = require('../app/guide/stock-profit-guide/page')
+  const html = renderToStaticMarkup(createElement(Guide))
+  assert.match(html, /−8.5%.*85,000원.*915,000원/)
+  assert.match(html, /110만원에서 10만원을 뺀 100만원/)
 })
