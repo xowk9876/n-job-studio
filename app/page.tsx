@@ -6,7 +6,9 @@ import HomeGuideHub from '@/components/home/HomeGuideHub'
 import HomeAppShortcut from '@/components/home/HomeAppShortcut'
 import { DEFAULT_OG_IMAGE, HOME_UPDATED_AT, SITE_NAME, SITE_URL, guideTagColors, jsonLd } from '@/lib/seo'
 import { buildGoogleAlternates } from '@/lib/seo-platform'
-import { calcSalary } from '@/lib/salary'
+import { calcSalary, salaryYearAt } from '@/lib/salary'
+
+export const revalidate = 3600
 
 // 세액표는 서버에서만 읽고 연도별 산출 결과만 전달한다.
 const heroInput = {
@@ -47,7 +49,7 @@ const calculators = [
   {
     href: '/salary',
     label: '연봉 실수령액 계산기',
-    desc: '2026·2027년 세후 월급 비교',
+    desc: '수당과 공제액을 반영한 세후 월급',
     color: '#6bafff',
     Icon: Wallet,
   },
@@ -175,7 +177,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <SalaryPreview previews={heroPreviews} />
+          <SalaryPreview previews={heroPreviews} initialYear={salaryYearAt()} />
         </div>
       </section>
 

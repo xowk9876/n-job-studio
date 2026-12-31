@@ -36,7 +36,7 @@ export const officialSources: Record<string, readonly OfficialSource[]> = {
     pensionTax,
   ],
   '/mortgage': [
-    { label: '은행연합회 · 스트레스 금리 공시', href: 'https://portal.kfb.or.kr/compare/stress_loan.php' },
+    { label: '은행연합회 · 2027년 상반기 스트레스 금리 공시', href: 'https://portal.kfb.or.kr/compare/stress_loan.php' },
     { label: '금융위원회 · 2027년 상반기 스트레스 DSR 운영 계획', href: 'https://www.korea.kr/briefing/pressReleaseView.do?newsId=156793168' },
     { label: '금융위원회 · 3단계 스트레스 DSR 시행방안', href: 'https://www.fsc.go.kr/no010101/84617' },
     { label: '금융위원회 · 2026년 하반기 스트레스 DSR 행정지도', href: 'https://better.fsc.go.kr/fsc_new/status/adminMap/OpertnDetail.do?muNo=145&postNo=4215&stNo=11' },

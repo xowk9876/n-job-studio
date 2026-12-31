@@ -3,7 +3,7 @@
 import { memo, useMemo, useState } from 'react'
 import { useMortgageStore } from '@/store'
 import { usePersistRehydrate } from '@/hooks/usePersistRehydrate'
-import { calcMortgage, calcDsrLimit, type MonthlySchedule, type RepaymentType } from '@/lib/mortgage'
+import { calcMortgage, calcDsrLimit, STRESS_DSR_RATES, type MonthlySchedule, type RepaymentType } from '@/lib/mortgage'
 import { MAX_RATE } from '@/lib/input-validation'
 import { addRates, formatPercent } from '@/lib/money-math'
 import { ChevronDown, ShieldCheck } from 'lucide-react'
@@ -217,7 +217,10 @@ export default function MortgagePage() {
                 <div><div className="text-white/50 text-[10.5px]">기존부채 DSR 점유</div><div className="font-bold text-white/80 tabular mt-0.5">{formatPercent(dsrExistingDebt * 12, dsrIncome, 1)}%</div></div>
               </div>
             )}
-            <p className="text-[10.5px] text-white/40 leading-relaxed">상환 방식 선택과 관계없이 원리금균등으로 한도를 추정해요. 가산금리는 심사에만 쓰여요. 2026년 하반기 변동형 주담대는 수도권·규제지역 3.0%p, 지방 비규제지역 0.75%p예요. <a href="/guide/dsr-stress-test-2026" className="underline underline-offset-2">2027년 상반기 적용 계획과 예외</a></p>
+            <p className="text-[10.5px] text-white/40 leading-relaxed">
+              한도는 원리금균등 기준이며 가산금리는 심사에만 쓰여요. 변동형 주담대는 2027년 6월까지 수도권·규제지역 {STRESS_DSR_RATES.metroMortgage.toFixed(1)}%p, 지방 비규제지역 {STRESS_DSR_RATES.localMortgage}%p예요.{' '}
+              <a href="/guide/dsr-stress-test-2026" className="underline underline-offset-2">지역별 한도 비교</a>
+            </p>
           </div>
         )}
       </div>

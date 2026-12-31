@@ -6,8 +6,8 @@ import { HEALTH_BPS, SALARY_RULES, type SalaryYear } from '@/lib/salary-year'
 
 const fmtWon = (n: number) => n.toLocaleString('ko-KR')
 
-export default function SalaryPreview({ previews }: { previews: Record<SalaryYear, SalaryResult> }) {
-  const year = useSalaryYear()
+export default function SalaryPreview({ previews, initialYear }: { previews: Record<SalaryYear, SalaryResult>, initialYear: SalaryYear }) {
+  const year = useSalaryYear(initialYear)
   const heroPreview = previews[year]
   return (
     <aside className="home-hero__col-preview" aria-label="연봉 5,000만원 기준 월 실수령액 미리보기">

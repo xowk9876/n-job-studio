@@ -41,17 +41,16 @@ test('국민연금과 건강보험 상하한 및 장기요양 정수비를 적�
   assert.equal(zero.totalDeduction, 0)
 })
 
-test('2027년 선택 시 경고, 보험료 표시, 계산 예시와 최저임금이 같은 반기다', t => {
+test('2027년 자동 적용 시 경고, 보험료 표시, 계산 예시와 최저임금이 같은 반기다', t => {
   const { createElement } = require('react')
   const { renderToStaticMarkup } = require('react-dom/server')
   const store = require('../store')
-  const yearHook = require('../hooks/useSalaryYear')
   const Page = require('../app/salary/page').default
   const monthlyMinimum = SALARY_RULES[2027].minimumWage * 209
   assert.equal(monthlyMinimum, 2_236_300)
   const input = { ...salary, annualSalary: (monthlyMinimum - 1) * 12 }
   t.mock.method(store, 'useSalaryStore', () => input)
-  t.mock.method(yearHook, 'useSalaryYear', () => 2027)
+  t.mock.method(Date, 'now', () => Date.parse('2027-01-01T00:00:00+09:00'))
   const html = renderToStaticMarkup(createElement(Page))
   assert.match(html, /통상시급 10,699\.995원 — 2027 최저임금 10,700원 미만/)
   assert.match(html, /국민연금 5%/)
@@ -60,4 +59,28 @@ test('2027년 선택 시 경고, 보험료 표시, 계산 예시와 최저임금
   assert.ok(html.includes(calcSalary({ ...salary, mealAllowance: 200_000 }, 2027).monthlyNet.toLocaleString('ko-KR') + '원'))
   input.annualSalary = monthlyMinimum * 12
   assert.doesNotMatch(renderToStaticMarkup(createElement(Page)), /최저임금 10,700원 미만/)
+})
+
+test('한국 자정 전후의 홈과 연봉 첫 화면은 연도 메뉴 없이 같은 기간을 사용한다', t => {
+  const { createElement } = require('react')
+  const { renderToStaticMarkup } = require('react-dom/server')
+  const Home = require('../app/page').default
+  const Salary = require('../app/salary/page').default
+  const store = require('../store')
+  t.mock.method(store, 'useSalaryStore', () => salary)
+  const boundary = Date.parse('2027-01-01T00:00:00+09:00')
+  let now = boundary - 1
+  t.mock.method(Date, 'now', () => now)
+  for (const [instant, year, amount] of [[boundary - 1, 2026, '2,626,700원'], [boundary, 2027, '2,618,380원']]) {
+    now = instant
+    const html = renderToStaticMarkup(createElement(Salary))
+    assert.doesNotMatch(html, /salary-year|급여 기준 기간|<option value="202[67]"/)
+    assert.match(html, /id="salary-dependents"/)
+    assert.match(html, /id="salary-children"/)
+    assert.ok(html.includes(SALARY_RULES[year].period + ' · 월 실수령액'))
+    assert.ok(html.includes(amount))
+    const preview = renderToStaticMarkup(createElement(Home)).match(/<aside\b[^>]*>([\s\S]*?)<\/aside>/)[1]
+    assert.ok(preview.includes(year + '년 월 실수령액'))
+    assert.ok(preview.includes('국민연금 ' + SALARY_RULES[year].pensionBps / 100 + '%'))
+  }
 })

@@ -1,6 +1,6 @@
 import { matchesDrawDate } from './schedule'
 import { isValidNumberSet } from './pattern'
-import { TOTAL_COMBINATIONS } from './stats'
+import { combinationRank, TOTAL_COMBINATIONS } from './stats'
 import type { LottoDraw, LottoRoundResult, LottoStats } from './types'
 
 function isDraw(value: unknown): value is LottoDraw {
@@ -36,7 +36,9 @@ export function isLottoStats(value: unknown): value is LottoStats {
     && Array.isArray(stats.recentDraws) && stats.recentDraws.length > 0
     && stats.recentDraws[0]?.round === stats.dataThrough
     && stats.recentDraws[0]?.drawDate === stats.latestDrawDate
-    && stats.recentDraws.every(draw => isDraw(draw) && draw.round <= stats.dataThrough)
+    // 최근 회차는 최신순이다. 과거 조합 제외 목록은 1회부터 저장하므로 같은 회차끼리 대조한다.
+    && stats.recentDraws.every((draw, index) => isDraw(draw) && draw.round === stats.dataThrough - index
+      && stats.pastCombinationRanks[draw.round - 1] === combinationRank(draw.numbers))
     && Array.isArray(stats.numbers) && stats.numbers.length === 45
     && stats.numbers.every((stat, i) => stat && stat.number === i + 1
       && [stat.count, stat.recentCount, stat.gap].every(n => Number.isSafeInteger(n) && n >= 0))
