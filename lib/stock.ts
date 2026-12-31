@@ -1,6 +1,6 @@
 import { MAX_MONEY } from './input-validation'
 import { roundRatio } from './money-math'
-import { parseNumericInput } from './numeric-input'
+import { normalizeMoneyUnit, normalizeNumberWidth, parseNumericInput } from './numeric-input'
 
 export type StockDraft = {
   mode: 'price' | 'rate'
@@ -26,10 +26,13 @@ export type StockField = keyof typeof stockFields
 
 /** 증권 앱에서 복사한 값은 해당 입력란의 단위만 떼고, 부호는 변동 방향으로 옮긴다. */
 export function stockNumberPatch(field: StockField, text: string): Partial<StockDraft> {
-  const trimmed = text.trim()
+  const numeric = normalizeNumberWidth(text)
+  // 총 투자금은 원·만원을 인식하고, 주당 가격은 기존대로 원 단위만 허용한다.
+  const normalized = field === 'principal' ? normalizeMoneyUnit(numeric, '원') : numeric
+  const trimmed = normalized.trim()
   const value = trimmed.endsWith(stockFields[field].unit) && /\d/.test(trimmed)
     ? trimmed.slice(0, -1).trimEnd()
-    : text
+    : normalized
   if (field === 'rate' && /^[+−-]/.test(value.trimStart())) {
     const signed = value.trimStart()
     return { direction: signed[0] === '+' ? 'up' : 'down', rate: signed.slice(1).trimStart() }

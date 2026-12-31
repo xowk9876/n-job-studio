@@ -7,12 +7,12 @@ export const SEO_UPDATED_AT = '2026-11-06' as const
 export const HOME_UPDATED_AT = '2026-12-31' as const
 export const calculatorUpdatedAt: Record<string, string> = {
   '/salary': '2026-12-31',
-  '/mortgage': '2026-12-27',
-  '/severance': '2026-12-07',
+  '/mortgage': '2026-12-31',
+  '/severance': '2026-12-31',
   '/savings': '2026-12-17',
   '/stock': '2026-12-31',
   '/jeonse': '2026-12-17',
-  '/lotto': '2026-12-27',
+  '/lotto': '2026-12-31',
 }
 export const SEVERANCE_GUIDE_UPDATED_AT = '2026-12-06' as const
 export const SALARY_GUIDE_UPDATED_AT = '2026-12-31' as const
@@ -49,11 +49,11 @@ export const stockGuide = {
 
 export const dsrGuide = {
   slug: 'dsr-stress-test-2026',
-  title: '스트레스 DSR 계산 예시와 2027년 상반기 적용 계획',
-  description: '같은 소득과 대출 기간에서 가산금리에 따라 한도가 얼마나 달라지는지 비교합니다. 2026년 하반기 금리와 2027년 상반기 지방 주담대 적용 계획을 구분해 설명합니다.',
+  title: '2027년 상반기 스트레스 DSR 금리와 대출 한도 계산',
+  description: '은행연합회 공시 기준으로 수도권·규제지역과 지방 비규제지역의 주담대 심사 금리를 비교합니다. 연 소득 6천만원일 때 예상 한도 차이를 확인하세요.',
   tag: '대출',
   calculatorPath: '/mortgage',
-  updatedAt: '2026-12-27',
+  updatedAt: '2026-12-31',
 } as const
 
 export const guideItems = [

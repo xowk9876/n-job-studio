@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 import { useSeveranceStore } from '@/store'
 import { usePersistRehydrate } from '@/hooks/usePersistRehydrate'
 import { calcSeverance } from '@/lib/severance'
@@ -26,6 +26,30 @@ function fromISO(s: string): Date | null {
   return new Date(y, m - 1, d)
 }
 
+// 달력의 '오늘'과 같은 기기 날짜를 사용한다. 수동 입력은 날짜 변경을 구독하지 않는다.
+function watchToday(notify: () => void) {
+  let timer: ReturnType<typeof setTimeout>
+  function schedule() {
+    const now = new Date()
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+    timer = setTimeout(refresh, midnight.getTime() - now.getTime())
+  }
+  function refresh() {
+    clearTimeout(timer)
+    schedule()
+    notify()
+  }
+  schedule()
+  document.addEventListener('visibilitychange', refresh)
+  return () => {
+    clearTimeout(timer)
+    document.removeEventListener('visibilitychange', refresh)
+  }
+}
+const today = () => toISO(new Date())
+const emptyDate = () => ''
+const noSubscription = () => () => {}
+
 const wonFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 })
 function won(n: number) { return wonFormat.format(n) + '원' }
 
@@ -35,7 +59,9 @@ export default function SeverancePage() {
   const { avgMonthly3, annualBonus, annualLeavePay, startDate, endDate, endDateCleared, regularHourlyWage, set } = useSeveranceStore()
   const hydrated = usePersistRehydrate(useSeveranceStore)
   // 저장하지 않은 기본 날짜는 방문일을 따르고, 사용자가 삭제한 날짜는 빈칸으로 둔다.
-  const lastWorkDate = endDate || (hydrated && !endDateCleared ? toISO(new Date()) : '')
+  const automatic = hydrated && !endDate && !endDateCleared
+  const defaultDate = useSyncExternalStore(automatic ? watchToday : noSubscription, automatic ? today : emptyDate, emptyDate)
+  const lastWorkDate = endDate || defaultDate
 
   const r = useMemo(() =>
     calcSeverance({ avgMonthly3, annualBonus, annualLeavePay, startDate, endDate: lastWorkDate, regularHourlyWage }),

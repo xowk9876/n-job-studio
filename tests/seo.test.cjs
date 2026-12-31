@@ -5,7 +5,8 @@ const { createElement } = require('react')
 const { renderToStaticMarkup } = require('react-dom/server')
 const { SITE_URL, buildGuideMetadata, guideItems } = require('../lib/seo')
 
-test('홈의 급여 미리보기에 연봉 계산기와 같은 실수령액과 공제 내역이 나온다', () => {
+test('홈의 급여 미리보기에 연봉 계산기와 같은 실수령액과 공제 내역이 나온다', t => {
+  t.mock.method(Date, 'now', () => Date.parse('2026-12-31T23:59:59+09:00'))
   const { default: HomePage } = require('../app/page')
   const { calcSalary } = require('../lib/salary')
   const salary = calcSalary({
@@ -146,7 +147,7 @@ test('변경한 계산기와 사용법의 날짜를 사이트맵과 구조화 �
   const { default: sitemap } = require('../app/sitemap')
   const { buildWebApplicationJsonLd, CONTENT_UPDATED_AT, dsrGuide, SALARY_GUIDE_UPDATED_AT } = require('../lib/seo')
   for (const path of ['/jeonse', '/salary', '/savings', '/severance', '/mortgage', '/lotto', '/stock']) {
-    const unchanged = { '/lotto': '2026-12-27', '/mortgage': '2026-12-27', '/jeonse': '2026-12-17', '/savings': '2026-12-17', '/severance': '2026-12-07' }
+    const unchanged = { '/jeonse': '2026-12-17', '/savings': '2026-12-17' }
     const updated = unchanged[path] ?? '2026-12-31'
     assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, updated)
     assert.equal(buildWebApplicationJsonLd({ path, name: path, description: path }).dateModified, updated)
@@ -174,17 +175,19 @@ test('FAQ는 검색용으로 본문을 복제하지 않고 읽을 수 있는 문
   assert.doesNotMatch(html, /FAQPage|application\/ld\+json/)
 })
 
-test('DSR 가이드는 올해 적용 금리와 다음 반기 운영 계획을 구분한다', () => {
+test('DSR 가이드와 RSS에 공시된 2027년 상반기 금리를 반영한다', () => {
   const { default: Guide, metadata } = require('../app/guide/dsr-stress-test-2026/page')
   const { dsrGuide, guideRssBodies } = require('../lib/seo')
   const html = renderToStaticMarkup(createElement(Guide))
   assert.equal(metadata.description, dsrGuide.description)
-  assert.ok(html.includes('2026년 12월 10일'))
+  assert.ok(html.includes('2026년 12월 31일'))
   assert.ok(html.includes('2027년 1월 1일부터 6월 30일까지'))
-  assert.ok(html.includes('0.75%p는 2026년 하반기 기준'))
+  assert.match(html, /수도권·규제지역 주담대<\/td><td>3\.0%p/)
+  assert.match(html, /지방 비규제지역 주담대<\/td><td>0\.75%p/)
+  assert.doesNotMatch(html, /유지할 계획|0.75%p는 2026년 하반기 기준/)
   assert.ok(html.includes('newsId=156793168'))
   assert.ok(html.includes('https://portal.kfb.or.kr/compare/stress_loan.php'))
-  assert.ok(guideRssBodies[dsrGuide.slug].includes('2027년 상반기'))
+  assert.match(guideRssBodies[dsrGuide.slug], /2027년 상반기.*3\.0%p.*0\.75%p/)
 })
 
 test('연봉표의 6개 구간은 같은 조건의 기간별 계산 결과를 보여준다', () => {

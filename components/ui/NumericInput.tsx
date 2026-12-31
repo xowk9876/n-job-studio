@@ -2,7 +2,7 @@
 
 import { forwardRef, useCallback, useLayoutEffect, useState, useId, InputHTMLAttributes } from 'react'
 
-import { hasValidCommaGrouping, normalizeNumericEdit, parseNumericInput } from '@/lib/numeric-input'
+import { hasValidCommaGrouping, normalizeMoneyUnit, normalizeNumericEdit, parseNumericInput } from '@/lib/numeric-input'
 import { MAX_MONEY } from '@/lib/input-validation'
 import { useNumericCaret } from '@/hooks/useNumericCaret'
 
@@ -90,7 +90,8 @@ const NumericInput = forwardRef<HTMLInputElement, Props>(function NumericInput(
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     rememberCaret(e)
     const rawInput = e.target.value
-    const input = normalizeNumericEdit(rawInput, display, Boolean(error), e.nativeEvent as InputEvent)
+    const edited = normalizeNumericEdit(rawInput, display, Boolean(error), e.nativeEvent as InputEvent)
+    const input = normalizeMoneyUnit(edited, unit)
     const next = parseNumericInput(input, multiplier, allowDecimal, Number(min), Number(max))
     if ((required && input === '') || next === null) {
       let hint = `${Number(min) / multiplier}~${displayFormat.format(Number(max) / multiplier)}${unit ?? ''} 범위의 숫자를 입력하세요.`
@@ -106,7 +107,7 @@ const NumericInput = forwardRef<HTMLInputElement, Props>(function NumericInput(
       setDraft({ value, text: rawInput, error: hint })
       return
     }
-    const raw = rawInput.replace(/,/g, '')
+    const raw = input.replace(/,/g, '')
     const [integer, fraction] = raw.split('.')
     const text = raw === '' ? '' : `${formatDisplay(Number(integer || 0), false)}${fraction !== undefined ? `.${fraction}` : ''}`
     setDraft({ value: next, text })

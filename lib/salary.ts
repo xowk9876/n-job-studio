@@ -72,7 +72,7 @@ export interface SalaryResult {
 
 // ═══ 메인 계산 함수 ═══
 
-// 기존 2026년 가이드와 고정 예시는 연도를 생략한다. 현재 급여를 볼 때는 선택한 연도를 넘긴다.
+// 기존 호출의 기본값은 2026년이다. 화면에서는 한국 시간으로 정한 적용 연도를 전달한다.
 export function calcSalary(input: SalaryInput, year: SalaryYear = 2026): SalaryResult {
   const rules = SALARY_RULES[year]
   const {

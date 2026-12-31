@@ -102,25 +102,13 @@ export function calcMortgage(input: MortgageInput): MortgageResult {
 // ────────────────────────────────────────────────────────────────────────────
 
 /**
- * 스트레스 DSR 가산금리 (%p) — 2026년 하반기(2026.7.1~12.31) 적용분
- *
- * 근거: 금융위원회 「스트레스 DSR 제도」 금융행정지도(제2024-002호, 2026.7.1 연장),
- *      변경 예고 공고 제2026-362호(2026.6.18). 스트레스 DSR 3단계는
- *      2025.7.1부터 시행 중이며, 지방 비규제지역 주담대는 3단계 적용을 유예해 2단계를 유지한다.
- *
- * 산정식: 최종 가산금리 = 스트레스 금리 × 기본 적용비율 × 대출유형별 적용비율
- *  - 스트레스 금리 = 예금은행 가계대출 신규취급 가중평균금리의 과거 5년 최고치
- *    (2022.12, 5.64%) − 현재 금리. 하한 1.5% ~ 상한 3.0% 범위에서 매년 6·12월 고시.
- *    2026년 하반기 산정값은 하한인 1.5%.
- *  - 대출유형별 적용비율은 변동형 100% 기준. 혼합형·주기형은 고정금리 기간이
- *    길수록 낮아지고, 고정기간(또는 금리변동주기)이 만기의 70% 이상이면 미적용(0%).
- *
- * ※ 매년 6월·12월 재고시되므로 갱신 시점마다 재검증 필요.
+ * 은행연합회 2026.6.30 및 12.31 공시. 2026.7.1~2027.6.30 변동형 기준(%p).
+ * 혼합형·주기형은 고정 기간과 금리 변동 주기에 따라 별도 적용한다.
  */
 export const STRESS_DSR_RATES = {
   /** 수도권·규제지역 주담대: 스트레스 금리 3.0%(10·15 부동산 대책) × 3단계 100% */
   metroMortgage: 3.0,
-  /** 지방 비규제지역 주담대: 1.5% × 2단계 50% — 2026년 하반기 공시 기준 */
+  /** 지방 비규제지역 주담대: 1.5% × 2단계 50% */
   localMortgage: 0.75,
   /** 신용대출·기타대출: 1.5% × 3단계 100% (신용대출은 총 대출잔액 1억원 초과 시만 대상) */
   creditLoan: 1.5,
@@ -147,8 +135,10 @@ export interface DsrResult {
 export function calcDsrLimit(input: DsrInput): DsrResult {
   const { annualIncome, existingDebtMonthlyPmt, annualRate, years, stressBps, dsrCap } = input
 
-  // 가드: 입력 음수·0 방어
-  if (!inRange(annualIncome, 1) || !inRange(existingDebtMonthlyPmt) || !inRange(annualRate, 0, MAX_RATE) || !inRange(stressBps, 0, 3) || !inRange(years, 1, 50) || !Number.isInteger(years) || !inRange(dsrCap, 1, 100)) {
+  if (!inRange(annualIncome, 1) || !Number.isInteger(annualIncome) ||
+      !inRange(existingDebtMonthlyPmt) || !Number.isInteger(existingDebtMonthlyPmt) ||
+      !inRange(annualRate, 0, MAX_RATE) || !inRange(stressBps, 0, 3) ||
+      !inRange(years, 1, 50) || !Number.isInteger(years) || !inRange(dsrCap, 1, 100)) {
     return {
       error: '소득·기존 상환액·금리·대출기간 입력을 확인해주세요.',
       stressedRate: 0,
@@ -160,8 +150,10 @@ export function calcDsrLimit(input: DsrInput): DsrResult {
   }
 
   const monthlyIncome = annualIncome / 12
-  const monthlyCap = annualIncome * dsrCap / 1200
-  const maxMonthlyPmt = Math.max(0, Math.floor(monthlyCap - existingDebtMonthlyPmt))
+  // 연 소득 × DSR(%) ÷ 12개월. 소수 비율도 정수 원 경계에서 1원 적게 잘리지 않도록 한다.
+  const { numerator, denominator } = monthlyRateRatio(dsrCap)
+  const monthlyCap = Number(BigInt(annualIncome) * numerator / denominator)
+  const maxMonthlyPmt = Math.max(0, monthlyCap - existingDebtMonthlyPmt)
 
   // 스트레스 가산금리 적용한 원리금균등 역산
   const stressedRate = addRates(annualRate, stressBps)

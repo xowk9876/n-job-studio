@@ -73,6 +73,7 @@ test('시급이 최저임금보다 조금 낮을 때 반올림으로 경고와 �
   const { createElement } = require('react')
   const { renderToStaticMarkup } = require('react-dom/server')
   const stores = require('../store')
+  t.mock.method(Date, 'now', () => Date.parse('2026-12-31T23:59:59+09:00'))
   const Page = require('../app/salary/page').default
   const input = { ...stores.useSalaryStore.getInitialState(), annualSalary: 25_882_548 }
   t.mock.method(stores, 'useSalaryStore', () => input)
@@ -390,4 +391,26 @@ test('전월세에서 보증금 차액·월세가 0이거나 두 금리가 같�
     const r = calcJeonse({ direction, conversionRate: 3, jeonsDeposit: 100_000_000, currentWolse: 250_000 })
     assert.match(r.suggestion, /같습니다/)
   }
+})
+
+test('금액 입력 시 원·만원을 구분하고 전각 숫자를 지원한다', () => {
+  const { normalizeMoneyUnit, normalizeNumericEdit } = require('../lib/numeric-input')
+  const paste = (value, unit) => {
+    const input = normalizeNumericEdit(value, '1,234', false, { inputType: 'insertFromPaste' })
+    return parseNumericInput(normalizeMoneyUnit(input, unit), unit === '만원' ? 10000 : 1)
+  }
+  for (const unit of ['원', '만원']) {
+    for (const text of ['36,000,000원', '３，６００만원', '3,600만 원', ' 3600 만원 ']) {
+      assert.equal(paste(text, unit), 36_000_000)
+    }
+    assert.equal(paste('1원', unit), 1)
+    assert.equal(paste('0.0001만원', unit), 1)
+    assert.equal(paste('999,999,999,999원', unit), 999_999_999_999)
+    for (const text of ['450원만원', '원', '0.1원', '1.00001만원', '1,23원', '１e２원', '－１원', '３％', '100000001만원']) {
+      assert.equal(paste(text, unit), null, text)
+    }
+  }
+  assert.equal(paste('３６００', '만원'), 36_000_000)
+  assert.equal(paste('３６００', '원'), 3600)
+  assert.equal(paste('3만원', undefined), null)
 })
