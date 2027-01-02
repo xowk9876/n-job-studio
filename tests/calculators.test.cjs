@@ -95,6 +95,17 @@ test('DSR과 연환산 수익률은 반올림 바로 아래와 정확한 경계�
   assert.equal(formatPercent(423_000, 10_000_000, 2, 24), '2.12')
 })
 
+test('소수 시간 수당은 0.5원부터 올리고 원 미만 급여는 거부한다', () => {
+  const input = { ...salary, annualSalary: 2_000_900 * 12 }
+  assert.equal(calcSalary({ ...input, overtimeHours: 0.57 }).overtimePay, 8_186)
+  assert.equal(calcSalary({ ...input, overtimeHours: 0.569999 }).overtimePay, 8_185)
+  assert.equal(calcSalary({ ...input, holidayHours: 0.57 }).holidayBasePay, 8_186)
+  assert.equal(calcSalary({ ...salary, annualSalary: 2_002_220 * 12, nightHours: 2.05 }).nightPay, 9_820)
+  for (const field of ['annualSalary', 'mealAllowance', 'transportAllowance']) {
+    assert.ok(calcSalary({ ...salary, [field]: salary[field] + 0.5 }).error)
+  }
+})
+
 test('연장수당은 0.5원을 올리고 휴일수당은 화면에 표시한 두 구간의 합과 일치한다', () => {
   const overtime = calcSalary({ ...salary, annualSalary: 30_140_000, overtimeHours: 11 })
   assert.equal(overtime.overtimePay, 198_290)
@@ -134,6 +145,8 @@ test('천 단위 쉼표 재정렬과 양방향 삭제 후에도 같은 숫자 �
   assert.equal(numericCaretPosition('1234', 1, '1,234', false), 1)
   assert.equal(numericCaretPosition('1234', 1, '1,234', true), 2)
   assert.equal(numericCaretPosition('.50', 1, '0.50', false), 2)
+  assert.equal(numericCaretPosition('１，２３４', 3, '1,234', false), 3)
+  assert.equal(numericCaretPosition('１２．３４', 2, '12.34', false), 2)
   assert.equal(numericCaretPosition('-8.5', 4, '8.5', false), 3)
 })
 function finiteTree(value) {
@@ -179,29 +192,29 @@ test('official table covers every salary interval without missing or duplicate r
     row.slice(2).forEach(value => assert.equal(value % 10, 0))
   })
 })
-test('salary uses monthly table, non-taxable pay, and whole-thousand pension basis', () => {
-  assert.equal(calcSalary(salary).incomeTax, 74_350)
-  const result = calcSalary({ ...salary, annualSalary: 36_001_200, mealAllowance: 100 })
+test('2026 salary uses monthly table, non-taxable pay, and whole-thousand pension basis', () => {
+  assert.equal(calcSalary(salary, 2026).incomeTax, 74_350)
+  const result = calcSalary({ ...salary, annualSalary: 36_001_200, mealAllowance: 100 }, 2026)
   assert.equal(result.taxableMonthly, 3_000_000)
   assert.equal(result.pension, 142_500)
   assert.equal(result.monthlyNet + result.totalDeduction, result.monthlyGross)
 })
-test('social insurance matches the official simulator for a monthly salary of 3,001,000 won', () => {
-  const r = calcSalary({ ...salary, annualSalary: 36_012_000 })
+test('2026 social insurance matches the official simulator for a monthly salary of 3,001,000 won', () => {
+  const r = calcSalary({ ...salary, annualSalary: 36_012_000 }, 2026)
   assert.deepEqual([r.pension, r.health, r.care, r.employment], [142_540, 107_880, 14_170, 27_000])
 })
 test('employee health premium stays within 2026 limits, including long-term care basis', () => {
-  const low = calcSalary({ ...salary, annualSalary: 2_400_000 })
-  const high = calcSalary({ ...salary, annualSalary: 2_400_000_000 })
+  const low = calcSalary({ ...salary, annualSalary: 2_400_000 }, 2026)
+  const high = calcSalary({ ...salary, annualSalary: 2_400_000_000 }, 2026)
   assert.equal(low.health, 10_080)
   assert.equal(low.pension, 19_470)
   assert.equal(high.pension, 313_020)
   assert.equal(high.health, 4_591_740)
   assert.equal(high.care, 603_370)
-  const sample = calcSalary({ ...salary, annualSalary: 24_000_000 })
+  const sample = calcSalary({ ...salary, annualSalary: 24_000_000 }, 2026)
   assert.equal(sample.health, 71_900)
   assert.equal(sample.care, 9_440)
-  const truncated = calcSalary({ ...salary, annualSalary: 25_200_000 })
+  const truncated = calcSalary({ ...salary, annualSalary: 25_200_000 }, 2026)
   assert.equal(truncated.health, 75_490)
   assert.equal(truncated.care, 9_910)
 })

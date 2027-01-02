@@ -7,12 +7,12 @@ export const SEO_UPDATED_AT = '2026-11-06' as const
 export const HOME_UPDATED_AT = '2027-01-02' as const
 export const calculatorUpdatedAt: Record<string, string> = {
   '/salary': '2027-01-02',
-  '/mortgage': '2026-12-31',
+  '/mortgage': '2027-01-02',
   '/severance': '2026-12-31',
   '/savings': '2026-12-17',
   '/stock': '2026-12-31',
   '/jeonse': '2026-12-17',
-  '/lotto': '2026-12-31',
+  '/lotto': '2027-01-02',
 }
 export const SEVERANCE_GUIDE_UPDATED_AT = '2026-12-06' as const
 export const SALARY_GUIDE_UPDATED_AT = '2027-01-02' as const
@@ -31,8 +31,8 @@ export const DEFAULT_OG_IMAGE = `${SITE_URL}/opengraph-image`
 
 export const salaryGuide = {
   slug: '2026-salary-tax-guide',
-  title: '2026·2027년 연봉 실수령액표와 세후 월급 비교',
-  description: '연봉 3천만~1억 원의 2026년 하반기와 2027년 상반기 예상 월급을 비교하세요. 연봉 5천만 원의 국민연금·고용보험·장기요양보험료 차이도 확인할 수 있습니다.',
+  title: '2027년 연봉 실수령액표와 세후 월급 비교',
+  description: '연봉 3천만~1억 원의 2027년 상반기 예상 월급을 직전 반기와 비교하세요. 연봉 5천만 원의 국민연금·고용보험·장기요양보험료 차이도 확인할 수 있습니다.',
   tag: '세금',
   calculatorPath: '/salary',
   updatedAt: SALARY_GUIDE_UPDATED_AT,
@@ -44,7 +44,7 @@ export const stockGuide = {
   description: '증권 앱의 평가금과 손익으로 매입금액을 구하세요. 소수점 주식의 평균단가 입력법과 하락 후 원금 회복에 필요한 상승률을 예시로 설명합니다.',
   tag: '투자',
   calculatorPath: '/stock',
-  updatedAt: '2026-12-31',
+  updatedAt: '2027-01-02',
 } as const
 
 export const dsrGuide = {
@@ -53,7 +53,7 @@ export const dsrGuide = {
   description: '은행연합회 공시 기준으로 수도권·규제지역과 지방 비규제지역의 주담대 심사 금리를 비교합니다. 연 소득 6천만원일 때 예상 한도 차이를 확인하세요.',
   tag: '대출',
   calculatorPath: '/mortgage',
-  updatedAt: '2026-12-31',
+  updatedAt: '2027-01-02',
 } as const
 
 export const guideItems = [

@@ -13,7 +13,17 @@ test('2027년 보험료 적용은 한국 시각 1월 1일 자정부터다', () =
   assert.equal(salaryYearAt(Date.parse('2026-12-31T14:59:59.999Z')), 2026)
   assert.equal(salaryYearAt(Date.parse('2026-12-31T15:00:00.000Z')), 2027)
   assert.ok(calcSalary(salary, 2028).error)
+})
+
+test('연도를 생략한 계산도 한국 자정부터 새 보험료를 적용한다', t => {
+  const midnight = Date.parse('2027-01-01T00:00:00+09:00')
+  let now = midnight - 1
+  t.mock.method(Date, 'now', () => now)
   assert.deepEqual(calcSalary(salary), calcSalary(salary, 2026))
+  now = midnight
+  assert.deepEqual(calcSalary(salary), calcSalary(salary, 2027))
+  assert.equal(calcSalary(salary).monthlyNet, 2_615_380)
+  assert.equal(calcSalary(salary, 2026).monthlyNet, 2_626_700)
 })
 
 test('세전 월 300만원에서 2027년 상반기 본인 부담금과 12개월 환산액을 계산한다', () => {

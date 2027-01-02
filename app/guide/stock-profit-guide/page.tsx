@@ -7,7 +7,7 @@ export const metadata = buildGuideMetadata({ ...stockGuide, section: stockGuide.
 export default function StockGuidePage() {
   return (
     <GuideArticle {...stockGuide} tagColor={guideTagColors[stockGuide.tag]}
-      sourceNote="2026년 12월 6일에 확인한 자료입니다. 머니핏은 거래 비용과 배당을 제외한 주가 변동분을 계산합니다.">
+      sourceNote="주가 변동에 따른 손익만 계산하며 수수료·세금·배당·환율 변동은 제외합니다.">
       <section>
         <h2>내 종목의 손익 확인하기</h2>
         <ol>

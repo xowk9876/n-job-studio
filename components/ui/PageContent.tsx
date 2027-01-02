@@ -110,7 +110,7 @@ export function TipsSection({
 
 export function OfficialSourcesSection({
   sources,
-  note = '확인 기준일: 2026-10-31. 실제 적용 조건과 이후 변경 사항은 해당 기관의 원문에서 확인하세요.',
+  note,
 }: {
   sources: readonly OfficialSource[]
   note?: string | null

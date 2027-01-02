@@ -18,7 +18,7 @@ export function normalizeNumericEdit(raw: string, display: string, invalid: bool
 
 /** 천 단위 쉼표가 바뀌어도 커서 오른쪽의 숫자와 소수점은 같은 자리에 둔다. */
 export function numericCaretPosition(raw: string, position: number, formatted: string, forwardDelete: boolean): number {
-  let remaining = raw.slice(position).replace(/[^\d.]/g, '').length
+  let remaining = normalizeNumberWidth(raw.slice(position)).replace(/[^\d.]/g, '').length
   let index = formatted.length
   while (index > 0 && remaining > 0) {
     index--

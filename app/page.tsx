@@ -49,7 +49,7 @@ const calculators = [
   {
     href: '/salary',
     label: '연봉 실수령액 계산기',
-    desc: '수당과 공제액을 반영한 세후 월급',
+    desc: '2027년 세후 월급과 수당·공제액',
     color: '#6bafff',
     Icon: Wallet,
   },

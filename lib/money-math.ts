@@ -1,6 +1,6 @@
-/** 0~100 사이의 십진 금리를 정수와 소수 자릿수로 분리한다. 1e-7 같은 표기도 처리한다. */
-function decimalParts(rate: number) {
-  const [mantissa, exponent = '0'] = String(rate).split('e')
+/** 음이 아닌 십진수를 정수와 소수 자릿수로 분리한다. 1e-7 같은 표기도 처리한다. */
+export function decimalParts(value: number) {
+  const [mantissa, exponent = '0'] = String(value).split('e')
   const [whole, fraction = ''] = mantissa.split('.')
   return { digits: BigInt(whole + fraction), places: fraction.length - Number(exponent) }
 }

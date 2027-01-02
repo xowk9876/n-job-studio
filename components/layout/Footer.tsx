@@ -61,7 +61,7 @@ function FooterColumn({
 }
 
 export default function Footer() {
-  const year = new Date().getFullYear()
+  const year = new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Seoul' }).format(new Date())
   return (
     <footer className="site-footer">
       <div className="site-footer__inner">
