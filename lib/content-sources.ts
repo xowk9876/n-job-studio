@@ -24,6 +24,8 @@ export const officialSources: Record<string, readonly OfficialSource[]> = {
     { label: '국민연금공단 · 연도별 보험료율 인상 일정', href: 'https://www.nps.or.kr/pnsinfo/ntpsklg/getOHAF0016M0.do?menuId=MN24001108' },
     { label: '국민건강보험공단 · 2027년 건강보험·장기요양 요율', href: 'https://edi.nhis.or.kr/portal/images/popup/20261208_pop01longdesc.html' },
     { label: '국민건강보험공단 · 2027년 월 건강보험료 상·하한', href: 'https://www.nhis.or.kr/lm/lmxsrv/law/lawFullContent.do?SEQ=39&SEQ_HISTORY=615879' },
+    { label: '국가법령정보센터 · 고용산재보험료징수법 시행령 제12조 (2027.1.1. 시행)', href: 'https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1031431095' },
+    { label: '국가법령정보센터 · 고용산재보험료징수법 제13조 (근로자 부담분)', href: 'https://www.law.go.kr/LSW/lsInfoP.do?efYd=20270101&lsiSeq=284441#JO13' },
     { label: '고용노동부 · 2027년 적용 최저임금 (PDF)', href: 'https://www.law.go.kr/LSW/flDownload.do?flSeq=167847381' },
     { label: '국가법령정보센터 · 2026.2.27 개정 근로소득 간이세액표 (PDF)', href: 'https://www.law.go.kr/LSW/flDownload.do?flSeq=169798151' },
     { label: '국가법령정보센터 · 소득세법 제86조 (소액 부징수)', href: 'https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1021862055' },

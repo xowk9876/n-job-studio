@@ -24,7 +24,7 @@ UI 스타일·레이아웃 변경은 범위 밖이다.
 | 전월세 전환율 가산 (+2%p) | `lib/jeonse.ts` `LEGAL_PREMIUM` | 주택임대차보호법 시행령 제9조 |
 | 국민연금 요율·상하한 | `lib/salary.ts` `PENSION_*` | 국민연금공단 (매년 7월 기준소득월액 변경) |
 | 건강보험·장기요양 요율 | `lib/salary.ts` `HEALTH_RATE`, `CARE_RATE` | 국민건강보험공단 |
-| 고용보험 요율 | `lib/salary.ts` `EMPLOYMENT_RATE` | 고용노동부 |
+| 고용보험 요율 | `lib/salary-year.ts` `SALARY_RULES.employmentBps` | 고용산재보험료징수법 제13조 및 시행령 제12조 |
 | 최저임금 | `lib/salary.ts` `MIN_HOURLY_WAGE_*` | 최저임금위원회 고시 |
 | 소득세 구간·세액공제 | `lib/salary.ts` `TAX_BRACKETS`, 공제 함수 | 국세청 · 소득세법 |
 | 비과세 식대·자가운전보조금 | `lib/salary.ts` | 소득세법 시행령 제12조 |

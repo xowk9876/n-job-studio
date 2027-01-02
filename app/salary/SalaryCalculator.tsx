@@ -34,7 +34,7 @@ export default function SalaryCalculator({ initialYear }: { initialYear: SalaryY
   const [showExempt, setShowExempt] = useState(false)
 
   const year = useSalaryYear(initialYear)
-  const { minimumWage, period, pensionBps, carePpm } = SALARY_RULES[year]
+  const { minimumWage, period, pensionBps, carePpm, employmentBps } = SALARY_RULES[year]
   const examples = useMemo(() => salaryExamples(year), [year])
   const r = useMemo(() => calcSalary(s, year), [s, year])
 
@@ -175,7 +175,7 @@ export default function SalaryCalculator({ initialYear }: { initialYear: SalaryY
             ['국민연금 ' + pensionBps / 100 + '%', r.pension],
             ['건강보험 ' + HEALTH_BPS / 200 + '%', r.health],
             ['장기요양 (건강보험료의 약 ' + (carePpm / HEALTH_BPS).toFixed(2) + '%)', r.care],
-            ['고용보험 0.9%', r.employment],
+            ['고용보험 ' + employmentBps / 100 + '%', r.employment],
             ['근로소득세', r.incomeTax],
             ['지방소득세', r.localTax],
           ].map(([label, value]) => (

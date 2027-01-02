@@ -4,9 +4,9 @@ import { buildGoogleAlternates, formatPageTitle, SITE_NAME, SITE_URL } from '@/l
 export { SITE_NAME, SITE_URL }
 export const CONTENT_UPDATED_AT = '2026-10-31' as const
 export const SEO_UPDATED_AT = '2026-11-06' as const
-export const HOME_UPDATED_AT = '2026-12-31' as const
+export const HOME_UPDATED_AT = '2027-01-02' as const
 export const calculatorUpdatedAt: Record<string, string> = {
-  '/salary': '2026-12-31',
+  '/salary': '2027-01-02',
   '/mortgage': '2026-12-31',
   '/severance': '2026-12-31',
   '/savings': '2026-12-17',
@@ -15,7 +15,7 @@ export const calculatorUpdatedAt: Record<string, string> = {
   '/lotto': '2026-12-31',
 }
 export const SEVERANCE_GUIDE_UPDATED_AT = '2026-12-06' as const
-export const SALARY_GUIDE_UPDATED_AT = '2026-12-31' as const
+export const SALARY_GUIDE_UPDATED_AT = '2027-01-02' as const
 export const LOTTO_GUIDE_UPDATED_AT = '2026-11-24' as const
 
 /** 가이드 태그별 UI·스키마 accent (sitemap/메타와 동기화) */
@@ -32,7 +32,7 @@ export const DEFAULT_OG_IMAGE = `${SITE_URL}/opengraph-image`
 export const salaryGuide = {
   slug: '2026-salary-tax-guide',
   title: '2026·2027년 연봉 실수령액표와 세후 월급 비교',
-  description: '연봉 3천만~1억 원의 2026년 하반기와 2027년 상반기 예상 월급을 비교하세요. 연봉 5천만 원의 국민연금과 장기요양보험료 차이도 확인할 수 있습니다.',
+  description: '연봉 3천만~1억 원의 2026년 하반기와 2027년 상반기 예상 월급을 비교하세요. 연봉 5천만 원의 국민연금·고용보험·장기요양보험료 차이도 확인할 수 있습니다.',
   tag: '세금',
   calculatorPath: '/salary',
   updatedAt: SALARY_GUIDE_UPDATED_AT,
