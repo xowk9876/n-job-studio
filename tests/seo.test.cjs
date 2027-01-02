@@ -5,6 +5,15 @@ const { createElement } = require('react')
 const { renderToStaticMarkup } = require('react-dom/server')
 const { SITE_URL, buildGuideMetadata, guideItems } = require('../lib/seo')
 
+test('서버 시간대와 관계없이 한국 새해부터 푸터 연도가 바뀐다', t => {
+  const Footer = require('../components/layout/Footer').default
+  const midnight = Date.parse('2027-01-01T00:00:00+09:00')
+  t.mock.timers.enable({ apis: ['Date'], now: midnight - 1 })
+  assert.match(renderToStaticMarkup(createElement(Footer)), /© 2026 머니핏 계산기/)
+  t.mock.timers.tick(1)
+  assert.match(renderToStaticMarkup(createElement(Footer)), /© 2027 머니핏 계산기/)
+})
+
 test('홈의 급여 미리보기에 연봉 계산기와 같은 실수령액과 공제 내역이 나온다', t => {
   t.mock.method(Date, 'now', () => Date.parse('2026-12-31T23:59:59+09:00'))
   const { default: HomePage } = require('../app/page')
@@ -147,15 +156,15 @@ test('변경한 계산기와 사용법의 날짜를 사이트맵과 구조화 �
   const { default: sitemap } = require('../app/sitemap')
   const { buildWebApplicationJsonLd, CONTENT_UPDATED_AT, dsrGuide, SALARY_GUIDE_UPDATED_AT } = require('../lib/seo')
   for (const path of ['/jeonse', '/salary', '/savings', '/severance', '/mortgage', '/lotto', '/stock']) {
-    const unchanged = { '/jeonse': '2026-12-17', '/savings': '2026-12-17', '/salary': '2027-01-02' }
-    const updated = unchanged[path] ?? '2026-12-31'
+    const unchanged = { '/jeonse': '2026-12-17', '/savings': '2026-12-17', '/severance': '2026-12-31', '/stock': '2026-12-31' }
+    const updated = unchanged[path] ?? '2027-01-02'
     assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, updated)
     assert.equal(buildWebApplicationJsonLd({ path, name: path, description: path }).dateModified, updated)
   }
   for (const path of ['/', '/guide']) {
     assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2027-01-02')
   }
-  assert.equal(sitemap().find(item => item.url === SITE_URL + '/guide/stock-profit-guide').lastModified, '2026-12-31')
+  assert.equal(sitemap().find(item => item.url === SITE_URL + '/guide/stock-profit-guide').lastModified, '2027-01-02')
   for (const path of ['/guide/severance-calculation-guide', '/privacy-policy']) {
     assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2026-12-06')
   }
@@ -190,6 +199,18 @@ test('DSR 가이드와 RSS에 공시된 2027년 상반기 금리를 반영한다
   assert.match(guideRssBodies[dsrGuide.slug], /2027년 상반기.*3\.0%p.*0\.75%p/)
 })
 
+test('연봉 검색 제목과 RSS가 2027년 기준을 안내하고 기존 가이드 주소를 유지한다', () => {
+  const { salaryGuide } = require('../lib/seo')
+  const { guideRssBodies, calculatorRssBodies } = require('../lib/seo-platform')
+  const { metadata } = require('../app/salary/layout')
+  assert.equal(salaryGuide.slug, '2026-salary-tax-guide')
+  for (const copy of [salaryGuide.title, salaryGuide.description, metadata.title, metadata.description,
+    guideRssBodies[salaryGuide.slug], calculatorRssBodies['/salary']]) {
+    assert.match(copy, /2027년/)
+    assert.doesNotMatch(copy, /2026/)
+  }
+})
+
 test('연봉표의 6개 구간은 같은 조건의 기간별 계산 결과를 보여준다', () => {
   const { default: Guide } = require('../app/guide/2026-salary-tax-guide/page')
   const { calcSalary } = require('../lib/salary')
@@ -202,10 +223,11 @@ test('연봉표의 6개 구간은 같은 조건의 기간별 계산 결과를 �
       annualSalary: annual * 10_000, dependents: 1, children: 0, mealAllowance: 200_000,
       transportAllowance: 0, overtimeHours: 0, nightHours: 0, holidayHours: 0,
     }
-    const amounts = [2026, 2027].map(year => calcSalary(inputs, year).monthlyNet.toLocaleString('ko-KR') + '원')
+    const amounts = [2027, 2026].map(year => calcSalary(inputs, year).monthlyNet.toLocaleString('ko-KR') + '원')
     assert.deepEqual(Array.from(rows[index].matchAll(/<td>(.*?)<\/td>/g), m => m[1]), amounts)
   }
-  assert.match(html, /2027년 상반기/)
+  assert.match(html, /2027년 상반기<\/th><th scope="col">직전 반기/)
+  assert.doesNotMatch(html, /2026년 하반기/)
   assert.match(html, /2026년 2월 27일/)
   assert.match(html, /고용보험 실업급여 근로자 부담률은 0.9%에서 1%/)
   for (const amount of ['3,556,607원', '39,660원', '610,060원', '14,970원']) assert.ok(html.includes(amount), amount)

@@ -5,8 +5,9 @@
 // ────────────────────────────────────────────────────────────────────────────
 
 import { monthlyWithholding } from './withholding-tax'
+import { decimalParts, roundRatio } from './money-math'
 import { inRange, MAX_NIGHT_HOURS } from './input-validation'
-import { HEALTH_BPS, SALARY_RULES, type SalaryYear } from './salary-year'
+import { HEALTH_BPS, SALARY_RULES, salaryYearAt, type SalaryYear } from './salary-year'
 
 export { SALARY_RULES, salaryYearAt, type SalaryYear } from './salary-year'
 
@@ -30,8 +31,6 @@ const HOLIDAY_OVER8_RATE = 2.0      // 휴일근로 가산율 8h 초과
 // 비과세 한도
 const MEAL_EXEMPT_LIMIT = 200_000       // 식대 비과세 월 20만원 (소득세법 §12)
 const TRANSPORT_EXEMPT_LIMIT = 200_000  // 차량유지비 비과세 월 20만원
-
-export const MIN_HOURLY_WAGE_2026 = SALARY_RULES[2026].minimumWage
 
 // ═══ 인터페이스 ═══
 
@@ -72,8 +71,8 @@ export interface SalaryResult {
 
 // ═══ 메인 계산 함수 ═══
 
-// 기존 호출의 기본값은 2026년이다. 화면에서는 한국 시간으로 정한 적용 연도를 전달한다.
-export function calcSalary(input: SalaryInput, year: SalaryYear = 2026): SalaryResult {
+// 기간을 지정하지 않으면 홈과 같은 한국 시간 기준의 요율을 사용한다.
+export function calcSalary(input: SalaryInput, year: SalaryYear = salaryYearAt()): SalaryResult {
   const rules = SALARY_RULES[year]
   const {
     annualSalary,
@@ -88,7 +87,7 @@ export function calcSalary(input: SalaryInput, year: SalaryYear = 2026): SalaryR
   } = input
 
   // 입력 가드: 음수·0 연봉 방어
-  const valid = (year === 2026 || year === 2027) && [annualSalary, mealAllowance, transportAllowance].every(v => inRange(v)) &&
+  const valid = (year === 2026 || year === 2027) && [annualSalary, mealAllowance, transportAllowance].every(v => inRange(v) && Number.isInteger(v)) &&
     inRange(dependents, 1, 11) && Number.isInteger(dependents) &&
     inRange(children, 0, dependents - 1) && Number.isInteger(children) &&
     inRange(overtimeHours, 0, 80) && inRange(nightHours, 0, MAX_NIGHT_HOURS) &&
@@ -110,8 +109,13 @@ export function calcSalary(input: SalaryInput, year: SalaryYear = 2026): SalaryR
   const hourlyWage = monthlyBase / MONTHLY_WORK_HOURS
 
   // ── 수당 계산 (근로기준법 §56) ──
-  // 월 기준액에 가산율과 시간을 먼저 곱한 뒤 209로 나눠 항목별로 원 단위 반올림한다.
-  const allowance = (rate: number, hours: number) => Math.round(monthlyBase * rate * hours / MONTHLY_WORK_HOURS)
+  // 소수 시간도 정확히 0.5원인 경계에서 버려지지 않도록 가산율과 시간을 정수비로 계산한다.
+  const allowance = (rate: number, hours: number) => {
+    if (!hours) return 0
+    const { digits, places } = decimalParts(hours)
+    const numerator = BigInt(monthlyBase) * BigInt(rate * 2) * digits
+    return Number(roundRatio(numerator, BigInt(2 * MONTHLY_WORK_HOURS) * BigInt(10) ** BigInt(places)))
+  }
   const overtimePay = allowance(OVERTIME_RATE, overtimeHours)
   const nightPay = allowance(NIGHT_RATE, nightHours)
   const holidayBasePay = allowance(HOLIDAY_RATE, holidayHours)

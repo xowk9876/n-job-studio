@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { SALARY_RULES } from '@/lib/salary-year'
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from '@/lib/seo'
 import { buildGoogleAlternates } from '@/lib/seo-platform'
 
@@ -31,6 +32,7 @@ export const metadata: Metadata = {
 }
 
 export default function AboutPage() {
+  const { period, pensionBps, employmentBps } = SALARY_RULES[2027]
   return (
     <article className="max-w-3xl mx-auto px-5 md:px-6 py-12 md:py-16">
       <header className="mb-10">
@@ -57,8 +59,8 @@ export default function AboutPage() {
           <ul className="list-disc pl-6 mt-3 space-y-2">
             <li>
               <strong className="text-white">연봉 실수령액</strong> — 소득세법 제134조 근로소득 간이세액표,
-              국민연금법 제88조(2026년 하반기 근로자 4.75%, 2027년 상반기 5%), 국민건강보험법(근로자 부담 건보료율의 50%),
-              노인장기요양보험법(건강보험료 대비 법정 비율), 고용산재보험료징수법 제13조 및 시행령 제12조(2026년 하반기 근로자 0.9%, 2027년 상반기 1%). 적용 기준일은 계산기에서 확인할 수 있습니다.
+              국민연금법 제88조, 국민건강보험법, 노인장기요양보험법, 고용산재보험료징수법 제13조 및 시행령 제12조를 적용합니다.
+              {period} 근로자 부담률은 국민연금 {pensionBps / 100}%, 고용보험 {employmentBps / 100}%입니다.
             </li>
             <li>
               <strong className="text-white">퇴직금</strong> — 근로기준법 제34조, 근로자퇴직급여 보장법

@@ -24,7 +24,7 @@ export default function Page() {
       title={title}
       description={description}
       tag="세금"
-      sourceNote="2026년 하반기와 2027년 상반기 보험료를 적용했습니다. 소득세는 두 기간 모두 2026년 2월 27일 개정 간이세액표 기준입니다."
+      sourceNote="직전 반기는 2027년 1월 인상 전 보험료율로 계산했습니다. 두 기간 모두 2026년 2월 27일 개정 간이세액표를 적용했습니다."
       tagColor="#6bafff"
       updatedAt={updatedAt}
       related={[
@@ -38,7 +38,7 @@ export default function Page() {
         <p>본인 1명, 자녀 0명, 근로소득세 원천징수 100% 기준입니다. 연봉에 비과세 식대 월 20만 원이 포함되며, 추가 수당은 없다고 가정했습니다.</p>
         <table className="salary-table" aria-labelledby="take-home-table">
           <thead>
-            <tr><th scope="col">세전 연봉</th><th scope="col">2026년 하반기</th><th scope="col">2027년 상반기</th></tr>
+            <tr><th scope="col">세전 연봉</th><th scope="col">2027년 상반기</th><th scope="col">직전 반기</th></tr>
           </thead>
           <tbody>
             {[3000, 4000, 5000, 6000, 8000, 10000].map((annualManWon) => {
@@ -46,8 +46,8 @@ export default function Page() {
               return (
                 <tr key={annualManWon}>
                   <th scope="row">{annualManWon === 10000 ? '1억 원' : `${annualManWon.toLocaleString('ko-KR')}만 원`}</th>
-                  <td>{won(estimateSalary(annual, 2026).monthlyNet)}</td>
                   <td>{won(estimateSalary(annual, 2027).monthlyNet)}</td>
+                  <td>{won(estimateSalary(annual, 2026).monthlyNet)}</td>
                 </tr>
               )
             })}
@@ -57,22 +57,22 @@ export default function Page() {
 
       <section>
         <h2>연봉 5천만 원이면 월급이 얼마나 달라질까요?</h2>
-        <p>세전 월급 {won(after.monthlyGross)}에서 빠지는 돈이 {won(before.totalDeduction)}에서 {won(after.totalDeduction)}으로 늘어납니다. 같은 연봉이라도 2027년 1월부터 통장에 들어오는 돈은 한 달에 <strong>{won(before.monthlyNet - after.monthlyNet)}</strong> 줄어듭니다.</p>
+        <p>세전 월급 {won(after.monthlyGross)}에서 {won(after.totalDeduction)}을 공제하면 <strong>{won(after.monthlyNet)}</strong>을 받습니다. 직전 반기보다 매달 {won(before.monthlyNet - after.monthlyNet)} 줄어든 금액입니다.</p>
         <table className="salary-table" aria-label="연봉 5천만 원의 근로자 월 공제액 비교">
           <thead>
-            <tr><th scope="col">월 공제액</th><th scope="col">2026년 하반기</th><th scope="col">2027년 상반기</th></tr>
+            <tr><th scope="col">월 공제액</th><th scope="col">2027년 상반기</th><th scope="col">직전 반기</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">국민연금</th><td>{won(before.pension)}</td><td>{won(after.pension)}</td></tr>
-            <tr><th scope="row">건강보험</th><td>{won(before.health)}</td><td>{won(after.health)}</td></tr>
-            <tr><th scope="row">장기요양</th><td>{won(before.care)}</td><td>{won(after.care)}</td></tr>
-            <tr><th scope="row">고용보험</th><td>{won(before.employment)}</td><td>{won(after.employment)}</td></tr>
-            <tr><th scope="row">소득세</th><td>{won(before.incomeTax)}</td><td>{won(after.incomeTax)}</td></tr>
-            <tr><th scope="row">지방소득세</th><td>{won(before.localTax)}</td><td>{won(after.localTax)}</td></tr>
+            <tr><th scope="row">국민연금</th><td>{won(after.pension)}</td><td>{won(before.pension)}</td></tr>
+            <tr><th scope="row">건강보험</th><td>{won(after.health)}</td><td>{won(before.health)}</td></tr>
+            <tr><th scope="row">장기요양</th><td>{won(after.care)}</td><td>{won(before.care)}</td></tr>
+            <tr><th scope="row">고용보험</th><td>{won(after.employment)}</td><td>{won(before.employment)}</td></tr>
+            <tr><th scope="row">소득세</th><td>{won(after.incomeTax)}</td><td>{won(before.incomeTax)}</td></tr>
+            <tr><th scope="row">지방소득세</th><td>{won(after.localTax)}</td><td>{won(before.localTax)}</td></tr>
           </tbody>
         </table>
         <p>국민연금 근로자 부담률은 4.75%에서 5%로, 고용보험 실업급여 근로자 부담률은 0.9%에서 1%로 오릅니다. 소득 대비 장기요양보험료율은 사업주 부담분을 포함해 0.9448%에서 0.9994%로 오릅니다.</p>
-        <p>소득세는 두 기간 모두 2026년 2월 27일 개정 간이세액표로 추정했습니다. 원천징수 비율을 80%나 120%로 선택했다면 실제 급여와 다를 수 있습니다.</p>
+        <p>원천징수 비율을 80%나 120%로 선택했다면 실제 급여와 다를 수 있습니다.</p>
       </section>
 
       <section>
