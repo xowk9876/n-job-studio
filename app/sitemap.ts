@@ -22,7 +22,7 @@ const routes: { path: string; priority: number; freq: MetadataRoute.Sitemap[numb
     modified: guide.updatedAt,
   })),
   // 정보 페이지 — 약관·정책 변경 시만 갱신, lastmod 명시
-  { path: '/about',           priority: 0.6, freq: 'yearly', modified: '2026-12-06' },
+  { path: '/about',           priority: 0.6, freq: 'yearly', modified: '2027-01-02' },
   { path: '/contact',         priority: 0.6, freq: 'yearly', modified: CONTENT_UPDATED_AT },
   { path: '/privacy-policy',  priority: 0.4, freq: 'yearly', modified: '2026-12-06' },
   { path: '/terms',           priority: 0.4, freq: 'yearly', modified: CONTENT_UPDATED_AT },

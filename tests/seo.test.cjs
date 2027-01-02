@@ -51,9 +51,9 @@ test('가이드 변경 없이 계산기만 갱신해도 RSS 채널 갱신일이 
   const { GET } = require('../app/rss.xml/route')
   const previous = calculatorUpdatedAt['/salary']
   try {
-    calculatorUpdatedAt['/salary'] = '2027-01-01'
+    calculatorUpdatedAt['/salary'] = '2027-01-03'
     const xml = await GET().text()
-    assert.equal(Date.parse(xml.match(/<lastBuildDate>([^<]+)<\/lastBuildDate>/)[1]), Date.parse('2027-01-01T00:00:00+09:00'))
+    assert.equal(Date.parse(xml.match(/<lastBuildDate>([^<]+)<\/lastBuildDate>/)[1]), Date.parse('2027-01-03T00:00:00+09:00'))
   } finally {
     calculatorUpdatedAt['/salary'] = previous
   }
@@ -147,13 +147,13 @@ test('변경한 계산기와 사용법의 날짜를 사이트맵과 구조화 �
   const { default: sitemap } = require('../app/sitemap')
   const { buildWebApplicationJsonLd, CONTENT_UPDATED_AT, dsrGuide, SALARY_GUIDE_UPDATED_AT } = require('../lib/seo')
   for (const path of ['/jeonse', '/salary', '/savings', '/severance', '/mortgage', '/lotto', '/stock']) {
-    const unchanged = { '/jeonse': '2026-12-17', '/savings': '2026-12-17' }
+    const unchanged = { '/jeonse': '2026-12-17', '/savings': '2026-12-17', '/salary': '2027-01-02' }
     const updated = unchanged[path] ?? '2026-12-31'
     assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, updated)
     assert.equal(buildWebApplicationJsonLd({ path, name: path, description: path }).dateModified, updated)
   }
   for (const path of ['/', '/guide']) {
-    assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2026-12-31')
+    assert.equal(sitemap().find(item => item.url === SITE_URL + path).lastModified, '2027-01-02')
   }
   assert.equal(sitemap().find(item => item.url === SITE_URL + '/guide/stock-profit-guide').lastModified, '2026-12-31')
   for (const path of ['/guide/severance-calculation-guide', '/privacy-policy']) {
@@ -207,6 +207,8 @@ test('연봉표의 6개 구간은 같은 조건의 기간별 계산 결과를 �
   }
   assert.match(html, /2027년 상반기/)
   assert.match(html, /2026년 2월 27일/)
+  assert.match(html, /고용보험 실업급여 근로자 부담률은 0.9%에서 1%/)
+  for (const amount of ['3,556,607원', '39,660원', '610,060원', '14,970원']) assert.ok(html.includes(amount), amount)
 })
 
 test('예적금·로또에서 주식 손익으로 이동하고 매입금액과 손실 예시를 확인할 수 있다', () => {

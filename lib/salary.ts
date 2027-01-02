@@ -140,7 +140,7 @@ export function calcSalary(input: SalaryInput, year: SalaryYear = 2026): SalaryR
     : 0
   // 한도와 절사를 반영한 건강보험료에 두 보험료율의 비를 곱한다.
   const care = premiumInTens(health, rules.carePpm, HEALTH_BPS * 100)
-  const employment = premiumInTens(taxableMonthly, 9, 1000)
+  const employment = premiumInTens(taxableMonthly, rules.employmentBps, 10_000)
 
   // 월 원천징수는 연말정산 추정식이 아닌 공식 급여 구간표를 조회한다.
   const incomeTax = monthlyWithholding(taxableMonthly, dependents, children)
